@@ -1,6 +1,6 @@
 # DBApguin - Benutzerhandbuch
 
-**Für DBApguin 1.0.10**
+**Für DBApguin 1.0.11**
 
 *Dieses Handbuch wurde mit Hilfe von KI aus dem Englischen übersetzt. Wo etwas unklar ist oder abweicht, gilt das englische Original (Hilfe → Benutzerhandbuch mit Englisch als Oberflächensprache).*
 
@@ -12,35 +12,49 @@ Jederzeit zu öffnen über **Hilfe → Benutzerhandbuch**.
 
 ## 1. Installation
 
+DBApguin wird für Linux, Windows und macOS veröffentlicht. Zu jeder Version gehört eine Liste von Prüfsummen:
+`sha256sum -c SHA256SUMS`, im Ordner mit den heruntergeladenen Dateien ausgeführt, sagt, ob sie vollständig angekommen sind.
+
 ### Linux
 
-1. Laden Sie `DBApguin-<version>-x86_64.AppImage` herunter.
-2. Ausführbar machen: `chmod +x DBApguin-*.AppImage`
-3. Doppelklick oder Start aus einem Terminal.
+**AppImage** - eine Datei, es wird nichts installiert:
 
-Das AppImage ist eigenständig (~27 MB) und legt seine Daten unter `~/.local/share/DBApguin/` ab.
+1. Ausführbar machen: `chmod +x DBApguin-x86_64.AppImage`
+2. Doppelklick oder Start aus einem Terminal.
 
-Erscheint das eingebettete Fenster nicht, zeigt das AppImage einen Dialog mit Installationsanweisungen für jeden gängigen Paketmanager (apt, dnf, pacman, zypper, apk, emerge). Der Dialog wählt selbst den Reiter Ihrer Distribution und bietet „Befehl kopieren" mit einem Klick. Für Debian/Ubuntu lautet der Befehl:
+**Paket für Debian und Ubuntu** - mit einem Eintrag im Anwendungsmenü:
 
 ```
-sudo apt-get install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+sudo apt install ./dbapguin_<version>_amd64.deb
 ```
 
-DBApguin ist eine eigenständige Desktop-Anwendung: Fehlt WebKit2GTK, öffnet sie NICHT stillschweigend einen Tab im Webbrowser. Installieren Sie das Paket und starten Sie das AppImage erneut.
+Start aus dem Menü oder mit dem Befehl `dbapguin`; `sudo apt remove dbapguin` entfernt es wieder.
+
+Beide legen gespeicherte Verbindungen und Einstellungen unter `~/.local/share/DBApguin/` ab.
+
+Das Fenster zeichnet das WebKitGTK 4.1 des Systems. Das Paket bringt es selbst mit. Das AppImage enthält es nicht: Wo es fehlt, sagt DBApguin das beim Start und nennt das zu installierende Paket, für Debian und Ubuntu `sudo apt install libwebkit2gtk-4.1-0`. Ein AppImage braucht außerdem FUSE 2 (`sudo apt install libfuse2` ab Ubuntu 22.04). DBApguin ist eine Desktop-Anwendung: Sie öffnet sich nie ersatzweise im Webbrowser.
 
 ### Windows
 
-1. Entpacken Sie das DBApguin-Zip an einen beliebigen Ort (Desktop, `C:\Tools\` und so weiter).
-2. Öffnen Sie den Ordner.
-3. Doppelklick auf `DBApguin.exe`.
+**Installationsprogramm** (`DBApguin-<version>-setup.exe`): ausführen. Standardmäßig installiert es für den angemeldeten Benutzer, ohne Administratorrechte; es trägt DBApguin ins Startmenü ein, und über eine ältere Version ausgeführt ersetzt es diese. Windows entfernt es wie jedes andere Programm (Einstellungen, Apps).
 
-Beim ersten Start kann SmartScreen erscheinen („Windows protected your PC"). Klicken Sie „More info" und dann „Run anyway". DBApguin ist für Windows noch nicht signiert.
+**Portable Version** (`DBApguin-windows-x86_64.zip`): an einen beliebigen Ort entpacken (Desktop, `C:\Tools\`), den Ordner öffnen und `DBApguin.exe` doppelklicken. Es wird nichts installiert; zum Entfernen den Ordner löschen.
 
-Fehlt die Microsoft Edge WebView2 Runtime, öffnet die Anwendung einen Dialog mit drei Installationswegen: (1) den mitgelieferten `MicrosoftEdgeWebView2Setup.exe` aus dem Anwendungsordner starten, (2) den Online-Bootstrapper von `developer.microsoft.com/microsoft-edge/webview2/` laden oder (3) den eigenständigen Installer über GPO / SCCM / Intune verteilen. Jeder Block hat eine Schaltfläche „Kopieren" für Pfade und Links.
+Beide legen gespeicherte Verbindungen und Einstellungen in `%APPDATA%\DBApguin` ab, nicht im Programmordner: Ein Upgrade, eine Deinstallation oder eine zweite Kopie lässt sie unberührt.
 
-Die Anwendung installiert sich nicht ins System; sie läuft aus ihrem Ordner. Zum Entfernen löschen Sie den Ordner.
+Keine von beiden ist signiert, daher kann beim ersten Start SmartScreen erscheinen („Windows protected your PC"): „More info" und dann „Run anyway" klicken.
 
-Der Setup-Dialog liest seine Sprache aus Ihren DBApguin-Einstellungen (`app_prefs.json` -> `language`); beim ersten Start folgt er der Systemsprache (Kroatisch bei `hr_*`, sonst Englisch).
+Das Fenster zeichnet Microsoft Edge WebView2, Bestandteil von Windows 10 (ab 1809) und Windows 11. Auf einem PC ohne WebView2 sagt das Installationsprogramm das vor der Installation; die Runtime ist ein kostenloser Download von Microsoft.
+
+### macOS
+
+Für Apple Silicon (M1 und neuer): `DBApguin-<version>-macOS-arm64.dmg` öffnen und DBApguin nach Applications kopieren. Die Anwendung hat keine Developer-ID-Signatur und ist nicht notarisiert, daher muss macOS beim ersten Mal gesagt werden, dass es sie öffnen soll: System Settings, Privacy & Security, „Open Anyway" (auf älterem macOS: Rechtsklick auf die Anwendung, Open). Meldet macOS, die Anwendung sei „damaged and can't be opened", einmal im Terminal ausführen: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
+
+Gespeicherte Verbindungen und Einstellungen liegen in `~/Library/Application Support/DBApguin`.
+
+### PostgreSQLs eigene Programme {#postgresql-client-programs}
+
+Sicherung, Wiederherstellung und „psql öffnen (Terminal)" führen pg_dump, pg_restore und psql aus. DBApguin bringt sie nicht mit: Es verwendet die auf dem Computer installierten und wählt die Kopie, die zum Server passt. Unter Linux ist das das PostgreSQL-Client-Paket der Distribution; unter macOS Postgres.app oder eine postgresql-Formel von Homebrew; unter Windows kommen sie mit PostgreSQL, wobei im Installationsprogramm „Command Line Tools" genügt. Wo DBApguin sie nicht von selbst findet, den Pfad in den Einstellungen unter Externe Werkzeuge angeben. Alles andere funktioniert ohne sie, und diese drei sagen, was fehlt.
 
 ## 1.4 Unterstützte PostgreSQL-Versionen
 
@@ -602,7 +616,7 @@ baute.
 
 **db-roles-list**: Rollen und Mitgliedschaften plus ein Sicherheitsdurchgang: Superuser + Login, BYPASSRLS ohne Superuser, CREATEROLE auf PG <16, Login ohne Verbindungsgrenze und ohne VALID UNTIL, abgelaufene Login-Rollen, MD5-Passwort-Hashes, REPLICATION + LOGIN, PUBLIC hat CONNECT auf Datenbanken, PUBLIC hat CREATE auf Schemas, SECURITY-DEFINER-Routinen im Besitz eines Superusers mit Ausführungsrecht für PUBLIC.
 
-**db-role-perms** (Zielrolle wählen): 19 Abschnitte (Übersicht, Mitgliedschaften, Rechte auf Datenbank/Schema/Tabelle/Spalte/Sequenz/Funktion/Typ/FDW/Server/Sprache, Standardrechte, RLS) mit einer Deutungsspalte je Zeile („über PUBLIC", „WITH GRANT OPTION", „kein USAGE auf Schema X - Gewährung wirkungslos" und so weiter) sowie einem abschnittsübergreifenden Befundblock (faktischer Superuser über eine Kette, Vererbung von BYPASSRLS / CREATEROLE / REPLICATION, Tabellenrechte ohne Schema-USAGE und mehr).
+**db-role-perms** (Zielrolle wählen): 19 Abschnitte (Übersicht, Mitgliedschaften, Rechte auf Datenbank/Schema/Tabelle/Spalte/Sequenz/Funktion/Typ/FDW/Server/Sprache, Standardrechte, RLS) mit einer Deutungsspalte je Zeile („über PUBLIC", „WITH GRANT OPTION", „kein USAGE auf Schema X - Gewährung wirkungslos" und so weiter) sowie einem abschnittsübergreifenden Befundblock (kann mit einem SET ROLE Superuser werden, BYPASSRLS / CREATEROLE / CREATEDB nach SET ROLE, Eigentümerrechte über eine Rolle, was eine eingebaute Rolle gibt, Tabellenrechte ohne Schema-USAGE und mehr). Attribute heißen nie vererbt: ein SET ROLE gibt sie..
 
 **db-ownership** (Bereich wählen): Listen für Schemas / Tabellen / Sequenzen / Funktionen / Typen / FDWs / Sprachen / Publikationen / Abonnements plus Befunde (Anwendungsobjekte im Besitz eines Superusers, SECURITY-DEFINER-Routinen im Besitz eines Superusers, verwaiste Eigentümer-OIDs nach DROP ROLE ohne REASSIGN, public-Schema mit Nicht-Superuser als Eigentümer, Schemas mit drei oder mehr verschiedenen Objekteigentümern).
 
@@ -1928,51 +1942,183 @@ Parse-Fehler arbeiten unverändert.
 
 ### 5.7 Rollen, Benutzer und Rechte {#roles-users-and-privileges}
 
-#### Der Rolleneditor
+#### Rollen und Benutzer auf einem Bildschirm
 
-`Übersicht über Rollen und Benutzer` listet Login-Benutzer und Gruppenrollen in
-zwei bearbeitbaren Tabellen. Jedes boolesche Attribut ist eine true/false-Auswahl;
-`conn_limit` und `valid_until` sind Textfelder.
+`Übersicht der Rollen und Benutzer` ist eine Liste aller Rollen, Logins und
+Gruppenrollen zusammen, mit einem Panel daneben für die gewählte Rolle. Eine
+Zeile sagt auf einen Blick, worauf es ankommt: ob sich die Rolle anmelden kann
+und wie ihr Passwort gespeichert ist, welche Attribute sie selbst hat, in
+welchen Rollen sie Mitglied ist, wie viele Mitglieder sie hat, und ein
+Abzeichen, wenn ein Befund sie betrifft.
 
-`auth_method` sagt, wie das Passwort jedes Logins gespeichert ist:
+Eine Mitgliedschaft wird als das gezeichnet, was sie gibt. Ein einfacher Chip
+ist eine Rolle, deren Rechte das Mitglied von selbst nutzt. Ein gestrichelter
+Chip mit `SET ROLE` gibt nichts, bis das Mitglied zu dieser Rolle wechselt.
+Ein gepunkteter mit `nur ADMIN` lässt sich gar nicht nutzen, nur weitergeben.
+Führt eine Mitgliedschaft zu etwas Ernstem, sagt es die Zeile in Worten: ein
+`SET ROLE` bis zum Superuser, oder Eigentümerrechte über eine Rolle.
+
+**Zeigen** schränkt die Liste auf Logins oder auf Gruppenrollen ein; die
+eingebauten `pg_`-Rollen bleiben draußen, bis ihr Kästchen markiert ist.
+**Ansehen** hat einen Chip pro Art von Befund, mit der Zahl der betroffenen
+Rollen: ein Klick filtert die Liste auf diese Rollen und sagt in einer Zeile,
+warum es zählt; derselbe Klick nimmt den Filter wieder weg. Die Suche findet
+eine Rolle über ihren Namen, ihren Kommentar oder eine Rolle, in der sie
+Mitglied ist.
+
+Die Anmeldespalte sagt, wie das Passwort jedes Logins gespeichert ist:
 SCRAM-SHA-256, MD5 oder gar nicht. PostgreSQL lässt das nur einen Superuser
 lesen. Auf Amazon RDS und Aurora, wo keiner Ihrer Logins einer ist, liest die
-Übersicht es über die eigene Erweiterung des Dienstes, `rds_tools`, und ein
-MD5-Passwort wird dort gemeldet wie auf jedem anderen Server. Ist die
-Erweiterung noch nicht in der Datenbank, sagt das der Hinweis über der Tabelle
-und nennt die Anweisung (`CREATE EXTENSION rds_tools;`). Bei einem Dienst, der
-nichts dergleichen anbietet, und für eine Rolle, die auf Ihrem eigenen Server
-kein Superuser ist, sagt die Spalte, warum sie leer ist; alles andere zu den
-Rollen steht in beiden Fällen da.
+Übersicht es über die diensteigene Erweiterung `rds_tools`, und ein
+MD5-Passwort wird dort wie auf jedem anderen Server markiert. Wo die
+Erweiterung noch nicht in der Datenbank ist, sagt das ein Hinweis unter den
+Filtern und nennt die Anweisung (`CREATE EXTENSION rds_tools;`). Bei einem
+Dienst, der nichts Derartiges anbietet, und für eine Rolle, die auf Ihrem
+eigenen Server kein Superuser ist, sagt der Hinweis, warum die Spalte leer
+ist; alles andere über die Rollen wird in beiden Fällen aufgelistet.
 
-**Erst die Rolle wählen, dann handeln.** Ein Klick auf die Zeile wählt sie aus,
-das Kästchen ebenso; Ctrl-Klick und die Kästchen wählen mehrere. Eine Reihe von
-Schaltflächen steht neben *+ Create role / user* und wirkt auf die Auswahl - sie
-bleibt verborgen, solange nichts gewählt ist. Bei mehreren Rollen bleiben die
-Aktionen aktiv, die für eine Menge sinnvoll sind (**Privileges**, **Lock**,
-**Drop**, **Save**); die, die die Einstellungen einer einzelnen Rolle ändern,
-werden ausgegraut und sagen warum.
+**Das Panel ist die gewählte Rolle.** Seine Schaltflächen sind danach
+gruppiert, worum es geht: Zugriff (ihre Rechte öffnen, vergeben oder
+entziehen, ihre Rechte auf eine andere Rolle kopieren), Anmeldung (Passwort
+setzen, sperren) und die Rolle selbst (Limits und Timeouts, `search_path`,
+eine Rolle wie diese anlegen, ihr DDL exportieren, löschen). Der Kommentar
+wird an Ort und Stelle geändert.
 
-**Speichern** sendet nur die Differenz, eine bloß angesehene Rolle löst also
-nichts aus. Bei mehreren Ausgewählten je eine `ALTER ROLE` Anweisung pro
-tatsächlich geänderter Rolle, zuvor in der Bestätigung aufgelistet.
+**Attribute** sind Häkchen. Ein Häkchen ändert noch nichts: das Panel zeigt
+das `ALTER ROLE`, das laufen würde, mit **Speichern…** und **Zurücksetzen**,
+und die Zeile ist als ungespeichert markiert. Gesendet wird nur die Differenz.
+Eine Gruppenrolle bekommt `LOGIN` auf demselben Weg, und ein Login hat für die
+andere Richtung **Sperren (NOLOGIN)**, das nach einer Rückfrage `NOLOGIN`
+setzt.
 
-**Edit** öffnet die Rolle in einem eigenen Tab - Attribute, Rechte und
-Mitgliedschaften an einem Ort, ein Tab pro Rolle, sodass zwei Rollen
-nebeneinander bearbeitet werden können. Das Rechteformular in diesem Tab ist
-dasselbe, das die Schaltfläche **Privileges** als Dialog öffnet.
+**Mitglied von** listet jede Mitgliedschaft damit, wie sie wirkt und wer sie
+vergeben hat, und ein Kreuz, das sie entzieht. **Rolle vergeben…** und
+**Mitglied hinzufügen…** öffnen ein kleines Formular: die Rolle und die drei
+Optionen der Mitgliedschaft (eine, ADMIN, vor PostgreSQL 16). Die Anweisung
+wird gezeigt, bevor sie läuft.
 
-**Privileges** zeigt bei mehreren ausgewählten Rollen die aktuellen Rechte der
-ersten und schreibt denselben GRANT / REVOKE Satz auf jede ausgewählte Rolle;
-der Hinweis oben nennt sie. Es gibt keinen gemeinsamen aktuellen Zustand von
-fünf Rollen - gemeinsam ist die Änderung - also ist die gezeigte Grundlage die
-einer Rolle, und der Dialog sagt welche.
+**Mehrere Rollen markieren**, und über der Liste erscheint eine Leiste mit
+Aktionen: **Vergeben / entziehen…** zeigt die aktuellen Rechte der ersten
+Rolle und schreibt denselben Satz GRANT / REVOKE für jede markierte Rolle,
+**Sperren (NOLOGIN)** sperrt jede, **Attribut setzen…** führt ein `ALTER ROLE`
+pro Rolle aus, und **Löschen…** geht sie einzeln durch, jede mit ihrer eigenen
+Prüfung dessen, was die Rolle besitzt.
 
-Gruppenrollen haben eine eigene Spalte **`can_login`**. Eine Gruppenrolle ist per
-Definition `NOLOGIN`, die Spalte beginnt daher immer mit false - sie ist da,
-damit Sie eine Gruppenrolle später zu einer Login-Rolle machen können, ohne die
-Anwendung zu verlassen. Login-Benutzer haben für die Gegenrichtung eine
-Schaltfläche **Sperren**, die nach Bestätigung `NOLOGIN` setzt.
+Der Reiter **Mitgliedschaften** dreht die Liste um: eine Zeile pro vergebener
+Rolle, mit ihren Mitgliedern und damit, wer sie am Ende hat: die Logins, die
+sie von selbst nutzen, und getrennt davon jene, die sie erst nach `SET ROLE`
+erreichen. Eine Superuser-Rolle, hinter der jemand steht, ist rot. Der Reiter
+**Befunde** gruppiert die Befunde nach Art, die ernsten zuerst, jeden mit den
+betroffenen Rollen.
+
+#### Eine Rolle: woher jedes Recht kommt
+
+`Prüfung der Rollenrechte` beantwortet, was eine Rolle kann und warum. Vier
+Kacheln fassen es zusammen, darunter steht eine Karte mit denselben vier
+Bändern:
+
+| Band | was darin steht |
+|---|---|
+| **Immer** | die eigenen Attribute der Rolle, was sie besitzt, was ihr direkt vergeben wurde, was über jede Rolle kommt, deren Rechte sie von selbst nutzt, die eingebauten Rollen darunter, und was `PUBLIC` hat |
+| **Erst nach SET ROLE** | jede Rolle, zu der sie wechseln darf, und was das brächte: SUPERUSER, BYPASSRLS, Besitz, Grants |
+| **Nicht nutzbar** | Mitgliedschaften, die nur ADMIN sind |
+| **Kann weitergeben** | Rollen, die sie anderen vergeben darf, CREATEROLE, und Rechte, die sie `WITH GRANT OPTION` hält |
+
+Ein Recht ist nach seiner Quelle gefärbt: direkt vergeben, über eine Rolle
+oder über `PUBLIC`. Attribute werden nie vererbt: ein Mitglied einer
+Superuser-Rolle ist kein Superuser, bis es `SET ROLE` ausführt, und genau das
+sagt die Karte.
+
+Die Reiter enthalten die Einzelheiten. **Objekte** ist eine Matrix, eine Zeile
+pro Objekt und eine Spalte pro Recht, mit einem Zeichen dafür, woher das Recht
+kommt: D direkt, R über eine Rolle, P über `PUBLIC`, O weil die Rolle das
+Objekt besitzt, S erst nach `SET ROLE` (gezeigt, wenn Sie danach fragen). Ein
+Klick auf ein Zeichen listet jede Quelle dieses Rechts mit ihrem
+**Entziehen**. **Alle Grants als Liste** hat eine Zeile pro Objekt und Quelle;
+Zeilen markieren, um mehrere zu entziehen, mit je einer Rückfrage.
+**Mitgliedschaften**, **Im Besitz** und **Standardrechte und RLS** enthalten,
+was ihr Name sagt.
+
+Was eine Rolle auf einem Objekt hält, das sie besitzt, wird als Besitz gezeigt,
+nicht als Grant: niemand hat es vergeben, und ein Eigentümer kann es sich
+selbst zurückgeben.
+
+Die Schaltflächen unter dem Namen der Rolle sind die des Rollenbildschirms:
+vergeben oder entziehen, Passwort, Limits und Timeouts, `search_path`, Rechte
+kopieren, wie diese anlegen, GRANTs exportieren, DDL exportieren, sperren,
+löschen.
+
+#### Objekteigentum
+
+`Objekteigentum` geht von den Eigentümern aus: was jeder in dieser Datenbank
+besitzt, was er außerhalb besitzt (eine Datenbank, einen Tablespace, Large
+Objects, Objekte in anderen Datenbanken), und ein Abzeichen für Befunde. Das
+Panel des gewählten Eigentümers listet seine Objekte, sagt, wer als dieser
+Eigentümer handeln kann (die Logins, die seine Rechte von selbst nutzen, und
+jene, die ein `SET ROLE` entfernt sind), und zeigt die Standardrechte, die er
+gesetzt hat.
+
+Der Reiter **Objekte** ist jedes Objekt in einer Tabelle, gefiltert nach Art,
+nach Eigentümer oder auf jene, deren Eigentümer vom Schema abweicht. Objekte
+markieren, den neuen Eigentümer wählen, und **Änderung prüfen…** fragt zuerst
+den Server, was die Änderung bewirken würde:
+
+- die Anweisungen, die laufen werden;
+- was der Server ablehnen würde, mit dem Grund, aus dem Lauf herausgenommen:
+  ein Objekt, das dem verbundenen Login nicht gehört, ein neuer Eigentümer, an
+  den er keine Objekte geben darf, die Sequenz einer Spalte (sie folgt ihrer
+  Tabelle);
+- was sich für andere ändert: ein View liest seine Tabellen mit den Rechten
+  seines Eigentümers, sodass ein neuer Eigentümer, der sie nicht lesen darf,
+  einen View hinterlässt, aus dem niemand lesen kann; eine Partition und ihre
+  Elterntabelle mit verschiedenen Eigentümern; wer einen Materialized View von
+  nun an aktualisiert.
+
+Nichts läuft vor **Ausführen**, und danach sagt jede Zeile, wie sie endete.
+
+**Alles übertragen an…** ist für eine Rolle, die geht: ein `REASSIGN OWNED`
+pro Datenbank, jedes mit eigenem Häkchen, weil die Anweisung nur die Datenbank
+erreicht, in der sie läuft (und die Datenbanken und Tablespaces, die der Rolle
+gehören). Die Liste dessen, was übertragen wurde, bleibt beim Audit-Eintrag,
+da sich diese Objekte danach nicht mehr von dem unterscheiden lassen, was der
+neue Eigentümer schon hatte. Die Rolle, mit der der Cluster initialisiert
+wurde, und die eingebauten Rollen lassen sich nicht übertragen, und die
+Schaltfläche sagt das. **Vor dem Löschen prüfen…** öffnet dieselbe Prüfung,
+die **Löschen…** verwendet.
+
+Zeilensicherheitsrichtlinien haben einen eigenen Reiter, wenn die Datenbank
+welche hat.
+
+#### Eine Rolle anlegen
+
+**Rolle / Benutzer anlegen…** öffnet ein Formular, neben dem die ganze Zeit
+steht, was es anlegen wird, in Worten und als SQL.
+
+Beginnen Sie mit einer Art: **Person** und **Anwendung** melden sich an, eine
+**Gruppenrolle** nicht und hat kein Passwort, und **Wie eine vorhandene
+Rolle…** fragt, welche Rolle, und füllt das Formular aus ihr (Attribute,
+Mitgliedschaften mit ihren Optionen, Limits, `search_path`), mit einem Häkchen
+dafür, ihre Grants danach zu kopieren.
+
+Ein Passwort wird erzeugt, bevor Sie **Rolle erstellen** drücken, und bereits
+gehasht an den Server gesendet, sodass es nie in einem Serverlog steht; das
+Häkchen, das das Hashen abschaltet, ist für Server da, die auf Text bestehen.
+Jede Rolle unter **Mitglied der Rolle(n)** zeigt nach dem Markieren drei
+Schalter. Unberührt entscheidet PostgreSQL (kein ADMIN, INHERIT wie das
+Attribut der Rolle, SET erlaubt), und die Anweisung ist ein einfaches `GRANT`.
+Was der verbundene Login nicht geben kann, etwa SUPERUSER, ohne selbst einer
+zu sein, oder eine Rolle, auf der er kein ADMIN hält, ist ausgegraut, mit dem
+Grund.
+
+Die Zusammenfassung sagt, was ein `CREATE ROLE` nicht sagt: welche
+Mitgliedschaften die Rolle von selbst nutzt und welche erst nach `SET ROLE`,
+mit einer Warnung bei SUPERUSER, BYPASSRLS, NOINHERIT und einem als Text
+gesendeten Passwort.
+
+Nach dem Anlegen bleibt das Formular bei dem, was angelegt wurde. Ein
+erzeugtes Passwort wird nur dieses eine Mal gezeigt, da nur sein Hash
+gespeichert wird, darunter stehen **Rechte vergeben…**, **Rolle öffnen** und
+**Weitere anlegen**.
 
 #### Grenzen und Timeouts für eine Rolle
 
@@ -2061,7 +2207,7 @@ Jedes Kästchen in diesem Dialog und in Rolle anlegen erklärt sich beim
 
 #### Der Rechteeditor
 
-Erreichbar über das Kontextmenü einer Rolle oder über `Rechte` im Rolleneditor.
+Erreichbar über das Kontextmenü einer Rolle oder über **Vergeben / entziehen…** auf dem Rollenbildschirm.
 Er gilt für eine Rolle und ein Schema zugleich; die Schemaauswahl steht oben.
 
 Die Kästchen zeigen, **was die Rolle bereits hat**, und haben drei Zustände statt
@@ -4625,10 +4771,10 @@ neben dem ursprünglichen. Das Reparieren des Originals entfernt sie nicht -
 führen Sie die Prüfung danach erneut aus und beheben Sie auch diese.
 
 ### Fenster erscheint nicht (Linux)
-DBApguin öffnet einen Dialog mit Installationsbefehlen je Distribution, wenn WebKit2GTK fehlt. Wählen Sie den Reiter Ihrer Distribution, klicken Sie „Befehl kopieren", fügen Sie ihn im Terminal ein und starten Sie das AppImage neu. Der Dialog weicht nie auf einen Webbrowser aus - DBApguin läuft ausschließlich eigenständig.
+Das Fenster zeichnet das WebKitGTK 4.1 des Systems. Wo es fehlt, sagt das AppImage das beim Start, in einer Meldung, die das zu installierende Paket für Debian und Ubuntu, Fedora, Arch und openSUSE nennt; installieren und das AppImage erneut starten. Das Paket für Debian und Ubuntu bringt WebKitGTK mit. DBApguin weicht nie auf einen Webbrowser aus.
 
 ### Fenster erscheint nicht (Windows)
-DBApguin öffnet einen Dialog mit drei Installationswegen für die Microsoft Edge WebView2 Runtime: den mitgelieferten Bootstrapper aus dem Anwendungsordner, den Online-Installer und Hinweise zur Verteilung im Unternehmen (GPO/SCCM/Intune).
+Das Fenster zeichnet Microsoft Edge WebView2, das Windows 10 (ab 1809) und Windows 11 enthalten. Auf einem PC ohne WebView2 bleibt das Fenster leer: die WebView2 Runtime von Microsoft installieren und DBApguin erneut starten. Das Installationsprogramm prüft das und sagt es vor der Installation.
 
 ### Fenster hängt beim Schließen (Windows)
 Sollte seit dem Build vom Juni 2026 behoben sein. Die Anwendung beendet sich 2 Sekunden nach dem Klick auf das X erzwungen. Hängt sie weiterhin, legen Sie einer Fehlermeldung bitte den Inhalt von `<DBCHECKS_HOME>\dbchecks_error.log` bei.
@@ -4711,9 +4857,8 @@ Anwendung ausgeliefert - die angezeigte Datei ist die, mit der gebaut wurde.
   alles ist lokal, es gibt keine Telemetrie, und die einzigen Netzwerkverbindungen
   gehen zu Ihren Datenbanken und zu `127.0.0.1`.
 - **Hinweise zu Dritten** - jede Open-Source-Komponente, die der Build einbindet,
-  mit ihrer Lizenz. Aus dem Build selbst erzeugt
-  (`tools/legal/gen_third_party.py`) statt von Hand gepflegt, sie kann also
-  keinen Abhängigkeitsstand beschreiben, den es nicht mehr gibt.
+  mit ihrer Lizenz. Aus dem Build selbst erzeugt statt von Hand gepflegt, sie
+  kann also keinen Abhängigkeitsstand beschreiben, den es nicht mehr gibt.
 
 Die rechtlichen Dokumente sind auf Englisch verfasst, und Englisch ist maßgeblich.
 Übersetzungen der Oberfläche erstrecken sich absichtlich nicht auf sie: ein

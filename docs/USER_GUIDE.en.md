@@ -1,6 +1,6 @@
 # DBApguin User Guide
 
-**For DBApguin 1.0.10**
+**For DBApguin 1.0.11**
 
 DBApguin is a desktop PostgreSQL DBA console. This guide covers every feature
 from a user's point of view, and ships with the application, so it always
@@ -10,35 +10,49 @@ Open it any time from **Help → User guide**.
 
 ## 1. Installation
 
+DBApguin is published for Linux, Windows and macOS. Each release carries a list of checksums:
+`sha256sum -c SHA256SUMS`, run in the folder with the downloaded files, says whether they arrived whole.
+
 ### Linux
 
-1. Download `DBApguin-<version>-x86_64.AppImage`.
-2. Make executable: `chmod +x DBApguin-*.AppImage`
-3. Double-click or run it from a terminal.
+**AppImage** - one file, nothing is installed:
 
-The AppImage is self-contained (~27 MB) and stores its data under `~/.local/share/DBApguin/`.
+1. Make it executable: `chmod +x DBApguin-x86_64.AppImage`
+2. Double-click it, or run it from a terminal.
 
-If the embedded window does not appear, the AppImage shows a setup dialog with installation instructions for every major package manager (apt, dnf, pacman, zypper, apk, emerge). The dialog auto-selects the tab that matches your distribution and offers a one-click "Copy command" button. For Debian/Ubuntu the command is:
+**Package for Debian and Ubuntu** - with an entry in the applications menu:
 
 ```
-sudo apt-get install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+sudo apt install ./dbapguin_<version>_amd64.deb
 ```
 
-DBApguin is a standalone desktop application: if WebKit2GTK is not available it will NOT silently open a tab in your web browser. Install the package, then relaunch the AppImage.
+Start it from the menu or with the command `dbapguin`; `sudo apt remove dbapguin` takes it away again.
+
+Both keep saved connections and settings in `~/.local/share/DBApguin/`.
+
+The window is drawn by the system's WebKitGTK 4.1. The package brings it in by itself. The AppImage does not carry it: where it is missing, DBApguin says so at start and names the package to install, for Debian and Ubuntu `sudo apt install libwebkit2gtk-4.1-0`. An AppImage also needs FUSE 2 (`sudo apt install libfuse2` on Ubuntu 22.04 and later). DBApguin is a desktop application: it never opens in a web browser instead.
 
 ### Windows
 
-1. Unpack the DBApguin zip anywhere (Desktop, `C:\Tools\`, etc.).
-2. Open the folder.
-3. Double-click `DBApguin.exe`.
+**Installer** (`DBApguin-<version>-setup.exe`): run it. By default it installs for the signed-in user, without administrator rights; it adds DBApguin to the Start menu, and run over an older version it replaces that version. Windows removes it like any other program (Settings, Apps).
 
-The first launch may show SmartScreen ("Windows protected your PC"). Click "More info" then "Run anyway". DBApguin is not yet code-signed for Windows.
+**Portable** (`DBApguin-windows-x86_64.zip`): unpack it anywhere (the Desktop, `C:\Tools\`), open the folder and double-click `DBApguin.exe`. Nothing is installed; to remove it, delete the folder.
 
-If Microsoft Edge WebView2 Runtime is missing, the app opens a setup dialog with three install paths: (1) launch the bundled `MicrosoftEdgeWebView2Setup.exe` from the app folder, (2) download the online bootstrapper from `developer.microsoft.com/microsoft-edge/webview2/`, or (3) deploy the standalone installer through GPO / SCCM / Intune for managed environments. Each block has a "Copy" button for paths and URLs.
+Both keep saved connections and settings in `%APPDATA%\DBApguin`, not in the folder of the program: an upgrade, an uninstall or a second copy leaves them alone.
 
-The app does not install into the system; it runs from its folder. To remove it, delete the folder.
+Neither is code-signed, so the first start may show SmartScreen ("Windows protected your PC"): click "More info", then "Run anyway".
 
-The setup dialog reads its language from your DBApguin preferences (`app_prefs.json` -> `language`); on first launch it follows the system locale (Croatian for `hr_*`, English otherwise).
+The window is drawn by Microsoft Edge WebView2, a part of Windows 10 (1809 and later) and of Windows 11. On a PC without it the installer says so before it installs; the runtime is a free download from Microsoft.
+
+### macOS
+
+For Apple Silicon (M1 and later): open `DBApguin-<version>-macOS-arm64.dmg` and copy DBApguin into Applications. The application has no Developer ID signature and is not notarized, so the first time macOS has to be told to open it: System Settings, Privacy & Security, "Open Anyway" (on older macOS: right-click the application, Open). If macOS says the application "is damaged and can't be opened", run once in Terminal: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
+
+Saved connections and settings are in `~/Library/Application Support/DBApguin`.
+
+### PostgreSQL's own programs {#postgresql-client-programs}
+
+Backup, restore and "Open psql (terminal)" run pg_dump, pg_restore and psql. DBApguin does not carry them: it uses the ones installed on the computer and picks the copy that suits the server. On Linux they are the PostgreSQL client package of the distribution; on macOS Postgres.app or a postgresql formula of Homebrew; on Windows they come with PostgreSQL, where "Command Line Tools" in its installer is enough. Where DBApguin does not find them by itself, give their path in Settings, under External tools. Everything else works without them, and those three say what is missing.
 
 ## 1.4 Supported PostgreSQL versions
 
@@ -573,7 +587,7 @@ acted on by rebuilding every index on its table.
 
 **db-roles-list**: roles + memberships listing plus a security findings sweep: Superuser + login, BYPASSRLS without superuser, CREATEROLE on PG <16, login without conn limit and no VALID UNTIL, expired login roles, MD5 password hashes, REPLICATION + LOGIN, PUBLIC has CONNECT on databases, PUBLIC has CREATE on schemas, SECURITY DEFINER routines owned by superuser with PUBLIC execute.
 
-**db-role-perms** (pick target role): 19 listing sections (overview, memberships, db/schema/table/column/sequence/function/type/fdw/server/language/default privileges, RLS) with per-row interpretation column ("via PUBLIC", "WITH GRANT OPTION", "no USAGE on schema X - grant ineffective", etc.) and a cross-section findings struct (effective superuser via chain, BYPASSRLS / CREATEROLE / REPLICATION inheritance, table grants without schema USAGE, etc.).
+**db-role-perms** (pick target role): 19 listing sections (overview, memberships, db/schema/table/column/sequence/function/type/fdw/server/language/default privileges, RLS) with per-row interpretation column ("via PUBLIC", "WITH GRANT OPTION", "no USAGE on schema X - grant ineffective", etc.) and a cross-section findings struct (can become superuser with one SET ROLE, BYPASSRLS / CREATEROLE / CREATEDB after SET ROLE, owner rights through a role, what a built-in role gives, table grants without schema USAGE, etc.). Attributes are never called inherited: a SET ROLE gives them..
 
 **db-ownership** (pick scope): listings for schemas / tables / sequences / functions / types / FDWs / languages / publications / subscriptions plus findings (app objects owned by superuser, SECURITY DEFINER routines owned by superuser, dangling owner OIDs after a DROP ROLE without REASSIGN, public schema with non-superuser owner, schemas with 3+ distinct object owners).
 
@@ -1820,49 +1834,158 @@ save, the reload afterwards and the parse-error report all work the same.
 
 ### 5.7 Roles, users and privileges {#roles-users-and-privileges}
 
-#### The roles editor
+#### Roles and users, on one screen
 
-`Roles and users overview` lists login users and group roles in two editable
-tables. Every boolean attribute is a true/false dropdown; `conn_limit` and
-`valid_until` are text fields.
+`Roles and users overview` is one list of every role, logins and group roles
+together, with a panel beside it for the role you pick. A row says what
+matters at a glance: whether the role can sign in and how its password is
+stored, the attributes it has of its own, the roles it is a member of, how
+many members it has, and a badge when a finding is about it.
 
-`auth_method` is how each login's password is stored: SCRAM-SHA-256, MD5 or
-none. PostgreSQL lets only a superuser read that. On Amazon RDS and Aurora,
-where no login of yours is one, the overview reads it through the service's own
-`rds_tools` extension, and an MD5 password is flagged there as on any other
-server. Where the extension is not in the database yet, the note above the
-table says so and gives the statement (`CREATE EXTENSION rds_tools;`). On a
-service that offers nothing of the kind, and for a role that is not a superuser
-on your own server, the column says why it is empty; everything else about the
-roles is listed either way.
+A membership is drawn as what it gives. A plain chip is a role whose rights
+the member uses by itself. A dashed chip marked `SET ROLE` gives nothing until
+the member switches to that role. A dotted one marked `ADMIN only` cannot be
+used at all, only granted on. Where a membership leads somewhere serious the
+row says so in words: one `SET ROLE` from superuser, or owner rights through a
+role.
 
-**Pick a role, then act.** Click a row to select it, or tick its box;
-ctrl-click and the boxes select several at once. One row of buttons sits next
-to *+ Create role / user* and acts on whatever is selected - it stays hidden
-until something is. With more than one role selected, the actions that make
-sense for a set stay enabled (**Privileges**, **Lock**, **Drop**, **Save**)
-and the ones that edit a single role's own settings grey out and say so.
+**Show** narrows the list to logins or to group roles; the built-in `pg_`
+roles stay out until their box is ticked. **Needs a look** has one chip per
+kind of finding, with the number of roles it is about: a click filters the
+list to those roles and says in a line why it matters, and the same click
+takes the filter off. The search finds a role by its name, its comment, or a
+role it is a member of.
 
-**Save** sends only the difference, so a role you looked at and left alone
-issues nothing. With several selected it issues one `ALTER ROLE` per role that
-you actually changed, and lists them in the confirmation first.
+The sign-in column says how each login's password is stored: SCRAM-SHA-256,
+MD5 or none. PostgreSQL lets only a superuser read that. On Amazon RDS and
+Aurora, where no login of yours is one, the overview reads it through the
+service's own `rds_tools` extension, and an MD5 password is flagged there as on
+any other server. Where the extension is not in the database yet, a note under
+the filters says so and gives the statement (`CREATE EXTENSION rds_tools;`).
+On a service that offers nothing of the kind, and for a role that is not a
+superuser on your own server, the note says why the column is empty;
+everything else about the roles is listed either way.
 
-**Edit** opens that role in a tab of its own - its attributes, its privileges
-and its memberships in one place, one tab per role, so two roles can be worked
-on side by side. The privilege form in that tab is the same form the
-**Privileges** button opens as a dialog.
+**The panel is the picked role.** Its buttons are grouped by what they are
+about: access (open its privileges, grant or revoke, copy its privileges to
+another role), sign-in (set a password, lock), and the role itself (limits and
+timeouts, `search_path`, create a role like it, export its DDL, drop). The
+comment is changed in place.
 
-**Privileges** with several roles selected shows the first role's current
-privileges and writes the same GRANT / REVOKE set to every selected role; the
-banner at the top names them. There is no such thing as the shared current
-state of five roles - what is shared is the change - so the baseline shown is
-one role's and the dialog says which.
+**Attributes** are ticks. Ticking one changes nothing yet: the panel shows the
+`ALTER ROLE` that would run, with **Save…** and **Reset**, and the row is marked
+as having an unsaved change. Only the difference is sent. A group role gets
+`LOGIN` the same way, and a login has **Lock (NOLOGIN)** for the other direction, which
+sets `NOLOGIN` behind a confirmation.
 
-Group roles carry a **`can_login`** column of their own. A group role is
-`NOLOGIN` by definition, so the column always starts false - it is there so
-you can turn a group role into a login role later without leaving the app.
-Login users have a **Lock** button for the other direction, which sets
-`NOLOGIN` behind a confirmation.
+**Member of** lists each membership with how it applies and who granted it,
+and a cross that revokes it. **Grant a role…** and **Add a member…** open a
+small form: the role, and the three options of the membership (one, ADMIN,
+before PostgreSQL 16). The statement is shown before it runs.
+
+**Tick several roles** and one bar of actions appears above the list:
+**Grant / revoke…** shows the first role's current privileges and writes the
+same GRANT / REVOKE set to every ticked role, **Lock (NOLOGIN)** locks each, **Set an attribute…** runs one `ALTER ROLE` per
+role, and **Drop…** goes through them one at a time, each with its own check of what the role owns.
+
+The **Memberships** tab turns the list around: one row per granted role, with
+its members and with who ends up with it: the logins that use it by
+themselves and, apart from them, the ones that reach it only after `SET ROLE`.
+A superuser role with anybody behind it is in red. The **Findings** tab groups
+the findings by kind, the serious ones first, each with the roles it is about.
+
+#### One role: where each right comes from
+
+`Role permissions audit` answers what one role can do and why. Four tiles sum
+it up, and under them is a map with the same four bands:
+
+| band | what is in it |
+|---|---|
+| **Always** | the role's own attributes, what it owns, what was granted to it directly, what comes through each role whose rights it uses by itself, the built-in roles among them, and what `PUBLIC` has |
+| **Only after SET ROLE** | each role it may switch to and what that would give: SUPERUSER, BYPASSRLS, ownership, grants |
+| **Cannot use** | memberships that are ADMIN only |
+| **Can pass on** | roles it may grant to others, CREATEROLE, and privileges it holds `WITH GRANT OPTION` |
+
+A privilege is coloured by its source: granted directly, through a role, or
+through `PUBLIC`. Attributes are never inherited: a member of a superuser role
+is not a superuser until it runs `SET ROLE`, and the map says exactly that.
+
+The tabs hold the detail. **Objects** is a matrix, one row per object and one
+column per privilege, with a mark for where the privilege comes from: D
+directly, R through a role, P through `PUBLIC`, O because the role owns the
+object, S only after `SET ROLE` (shown when you ask for it). A click on a mark
+lists every source of that privilege with its **Revoke**. **Every grant, as a
+list** has one row per object and source; tick rows to revoke several, with
+one question each. **Memberships**, **Owned** and **Default privileges and
+RLS** hold what their names say.
+
+What a role holds on an object it owns is shown as ownership, not as a grant:
+nobody granted it, and an owner can give it back to itself.
+
+The buttons under the role's name are the ones of the roles screen: grant or
+revoke, password, limits and timeouts, `search_path`, copy privileges, create
+like, export GRANTs, export DDL, lock, drop.
+
+#### Object ownership
+
+`Object ownership` starts from the owners: what each owns in this database,
+what it owns outside it (a database, a tablespace, large objects, objects in
+other databases), and a badge for findings. The panel for the picked owner
+lists its objects, says who can act as that owner (the logins that use its
+rights by themselves, and the ones that are one `SET ROLE` away) and shows the
+default privileges it has set.
+
+The **Objects** tab is every object in one table, filtered by kind, by owner,
+or to the ones whose owner differs from their schema's. Tick objects, choose
+the new owner, and **Review the change…** asks the server first what the
+change would do:
+
+- the statements that will run;
+- what the server would refuse, with the reason, left out of the run: an
+  object the connected login does not own, a new owner it may not give
+  objects to, the sequence of a column (it follows its table);
+- what changes for other people: a view reads its tables with the rights of
+  its owner, so a new owner that may not read them leaves a view nobody can
+  select from; a partition and its parent with different owners; who
+  refreshes a materialized view from now on.
+
+Nothing runs until **Run**, and each row then says how it ended.
+
+**Move everything to…** is for a role that is leaving: one `REASSIGN OWNED`
+per database, each with its own tick, because the statement reaches only the
+database it runs in (and the databases and tablespaces the role owns). The
+list of what moved is kept with the audit record, since afterwards those
+objects cannot be told from what the new owner already had. The role the
+cluster was initialised as and the built-in roles cannot be reassigned, and
+the button says so. **Check before drop…** opens the same check **Drop…** uses.
+
+Row level security policies have a tab of their own when the database has any.
+
+#### Creating a role
+
+**Create role / user…** opens a form with what it will create beside it, in
+words and as SQL, in view the whole time.
+
+Start from a kind: **Person** and **Application** sign in, a **Group role**
+does not and has no password, and **Like an existing role…** asks which role
+and fills the form from it (attributes, memberships with their options,
+limits, `search_path`), with a tick for copying its grants afterwards.
+
+A password is generated before you press Create and is sent to the server
+already hashed, so it is never in a server log; the tick that turns hashing
+off is there for servers that insist on text. Each role under **Member of**
+shows three switches once ticked. Left alone, PostgreSQL decides (no ADMIN,
+INHERIT as the role's own attribute says, SET allowed) and the statement is a
+plain `GRANT`. What the connected login cannot give, such as SUPERUSER without
+being one or a role it holds no ADMIN on, is greyed with the reason.
+
+The summary says what a `CREATE ROLE` does not: which memberships the role
+uses by itself and which only after `SET ROLE`, with a warning beside
+SUPERUSER, BYPASSRLS, NOINHERIT and a password sent as text.
+
+After Create the form stays on what was created. A generated password is
+shown this once, since only its hash is kept, with **Grant privileges…**,
+**Open the role** and **Create another** under it.
 
 #### Limits and timeouts for one role
 
@@ -1946,8 +2069,8 @@ Every box in this dialog and in Create role explains itself on hover.
 
 #### The privilege editor
 
-Opened from a role's right-click menu, or from `Privileges` in the roles
-editor. It applies to one role and one schema at a time; the schema picker is
+Opened from a role's right-click menu, or from **Grant / revoke…** on the
+roles screen. It applies to one role and one schema at a time; the schema picker is
 at the top.
 
 The checkboxes show **what the role already has**, and they have three states
@@ -4451,10 +4574,10 @@ original. Repairing the original does not remove it - run the check again
 afterwards and fix that one too.
 
 ### Window does not appear (Linux)
-DBApguin opens a setup dialog with per-distro install commands when WebKit2GTK is missing. Pick your distribution's tab, click "Copy command", paste into a terminal, then relaunch the AppImage. The dialog never falls back to a web browser - DBApguin is standalone-only.
+The window is drawn by the system's WebKitGTK 4.1. Where it is missing, the AppImage says so at start, in a message that names the package to install on Debian and Ubuntu, Fedora, Arch and openSUSE; install it and start the AppImage again. The package for Debian and Ubuntu brings WebKitGTK with it. DBApguin never falls back to a web browser.
 
 ### Window does not appear (Windows)
-DBApguin opens a setup dialog with three install paths for Microsoft Edge WebView2 Runtime: the bundled bootstrapper from the app folder, the online installer, and enterprise (GPO/SCCM/Intune) deployment guidance.
+The window is drawn by Microsoft Edge WebView2, which Windows 10 (1809 and later) and Windows 11 include. On a PC without it the window stays blank: install the WebView2 Runtime from Microsoft and start DBApguin again. The installer looks for it and says so before it installs.
 
 ### Window hangs on close (Windows)
 Should be fixed as of the June 2026 build. The app force-exits 2 seconds after you click the close X. If you still see it hang, please attach the contents of `<DBCHECKS_HOME>\dbchecks_error.log` to a bug report.
@@ -4536,9 +4659,8 @@ the application - the file the app displays is the file it was built with.
   version: everything is local, there is no telemetry, and the only network
   connections are to your databases and to `127.0.0.1`.
 - **Third-party notices** - every open-source component the build links,
-  with its licence. Generated from the build itself
-  (`tools/legal/gen_third_party.py`) rather than maintained by hand, so it
-  cannot describe a dependency set that no longer exists.
+  with its licence. Generated from the build itself rather than maintained
+  by hand, so it cannot describe a dependency set that no longer exists.
 
 The legal documents are written in English and English governs. Translations
 of the interface do not extend to them, deliberately: a translated licence

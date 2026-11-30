@@ -1,6 +1,6 @@
 # Checks
 
-[All parts](README.md) · 397 statements
+[All parts](README.md) · 418 statements
 
 ## checks/actual_plans.py
 
@@ -1996,26 +1996,55 @@ SELECT n.nspname AS schema, c.relname AS name,
 
 ## checks/ownership.py
 
-`run_ownership_check` line 79
+`run_ownership_check` line 122
+
+```sql
+SELECT current_user AS me, COALESCE((SELECT rolsuper FROM pg_roles
+                               WHERE rolname = current_user), false) AS su
+```
+
+`run_ownership_check` line 138
+
+```sql
+SELECT count(*) AS n FROM pg_roles WHERE rolname !~ '^pg_'
+```
+
+`run_ownership_check` line 141
 
 ```sql
 SELECT rolname FROM pg_roles WHERE rolname !~ '^pg_' ORDER BY rolname
 ```
 
-`run_ownership_check` line 88
+`run_ownership_check` line 143
+
+```sql
+SELECT rolname FROM pg_roles
+                            WHERE rolname !~ '^pg_' AND pg_has_role(current_user, oid, %s)
+                            ORDER BY rolname
+```
+
+`run_ownership_check` line 160
+
+```sql
+SELECT pg_get_userbyid(datdba) AS o FROM pg_database WHERE datname = current_database()
+```
+
+`run_ownership_check` line 167
 
 ```sql
 SELECT
     n.nspname AS schema,
     pg_get_userbyid(n.nspowner) AS owner,
-    obj_description(n.oid, 'pg_namespace') AS comment
+    obj_description(n.oid, 'pg_namespace') AS comment,
+    {mine('n.nspowner')} AS _mine
 FROM pg_namespace n
-WHERE n.nspname NOT LIKE 'pg_%'
+WHERE n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND ({flt})
 ORDER BY n.nspname
 ```
 
-**sql** - `run_ownership_check` line 104
+**sql** - `run_ownership_check` line 186
 
 ```sql
 SELECT
@@ -2027,33 +2056,44 @@ SELECT
         WHEN 'f' THEN 'foreign' END AS kind,
     pg_get_userbyid(c.relowner) AS owner,
     pg_size_pretty(pg_total_relation_size(c.oid)) AS total_size,
-    obj_description(c.oid, 'pg_class') AS comment
+    obj_description(c.oid, 'pg_class') AS comment,
+    {mine('c.relowner')} AS _mine
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r','v','m','f','p')
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'c')}
   AND ({flt})
 ORDER BY n.nspname, c.relname
 ```
 
-**sql** - `run_ownership_check` line 136
+**sql** - `run_ownership_check` line 220
 
 ```sql
 SELECT
     n.nspname AS schema,
     c.relname AS sequence,
-    pg_get_userbyid(c.relowner) AS owner
+    pg_get_userbyid(c.relowner) AS owner,
+    -- The sequence of a serial or identity column has its table's
+    -- owner and cannot be given another one ("cannot change owner of
+    -- sequence ... is linked to table"): said here, not after Apply.
+    (SELECT d.refobjid::regclass::text FROM pg_depend d
+      WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid
+        AND d.refclassid = 'pg_class'::regclass AND d.deptype IN ('a', 'i')
+      LIMIT 1) AS follows_table,
+    {mine('c.relowner')} AS _mine
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind = 'S'
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'c')}
   AND ({flt})
 ORDER BY n.nspname, c.relname
 ```
 
-**sql** - `run_ownership_check` line 170
+**sql** - `run_ownership_check` line 264
 
 ```sql
 SELECT
@@ -2061,17 +2101,19 @@ SELECT
     p.proname AS name,
     pg_get_function_arguments(p.oid) AS args,
     {kind_expr} AS kind,
-    pg_get_userbyid(p.proowner) AS owner
+    pg_get_userbyid(p.proowner) AS owner,
+    {mine('p.proowner')} AS _mine
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
   AND NOT {_PART_OF_ANOTHER_OBJECT}
+  AND {_not_of_an_extension('pg_proc', 'p')}
   AND ({flt})
 ORDER BY n.nspname, p.proname
 ```
 
-**sql** - `run_ownership_check` line 199
+**sql** - `run_ownership_check` line 295
 
 ```sql
 SELECT
@@ -2081,35 +2123,40 @@ SELECT
         WHEN 'c' THEN 'composite'
         WHEN 'e' THEN 'enum' WHEN 'd' THEN 'domain'
         WHEN 'r' THEN 'range' WHEN 'm' THEN 'multirange' END AS kind,
-    pg_get_userbyid(t.typowner) AS owner
+    pg_get_userbyid(t.typowner) AS owner,
+    {mine('t.typowner')} AS _mine
 FROM pg_type t
 JOIN pg_namespace n ON n.oid = t.typnamespace
 WHERE {_OWNED_TYPE}
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_type', 't')}
   AND ({flt})
 ORDER BY n.nspname, t.typname
 ```
 
-**sql_extra** - `run_ownership_check` line 244
+**sql_extra** - `run_ownership_check` line 342
 
 ```sql
 SELECT n.nspname AS schema,
        x.{name_col} AS name,
-       pg_get_userbyid(x.{owner_col}) AS owner
+       pg_get_userbyid(x.{owner_col}) AS owner,
+       {mine('x.' + owner_col)} AS _mine
 FROM {catalog} x
 JOIN pg_namespace n ON n.oid = x.{ns_col}
 WHERE n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension(catalog, 'x')}
   AND ({flt})
 ORDER BY n.nspname, x.{name_col}
 ```
 
-**sql_ext** - `run_ownership_check` line 273
+**sql_ext** - `run_ownership_check` line 375
 
 ```sql
 SELECT n.nspname AS schema, s.stxname AS name,
-       pg_get_userbyid(s.stxowner) AS owner
+       pg_get_userbyid(s.stxowner) AS owner,
+       {mine('s.stxowner')} AS _mine
 FROM pg_statistic_ext s
 JOIN pg_namespace n ON n.oid = s.stxnamespace
 WHERE n.nspname NOT LIKE 'pg_%%'
@@ -2118,7 +2165,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname, s.stxname
 ```
 
-`run_ownership_check` line 296
+`run_ownership_check` line 399
 
 ```sql
 SELECT n.nspname AS schema, c.relname AS "table",
@@ -2142,14 +2189,16 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname, c.relname, p.polname
 ```
 
-`run_ownership_check` line 330
+`run_ownership_check` line 453
 
 ```sql
-SELECT fdwname AS name, pg_get_userbyid(fdwowner) AS owner
-FROM pg_foreign_data_wrapper ORDER BY fdwname
+SELECT w.fdwname AS name, pg_get_userbyid(w.fdwowner) AS owner
+FROM pg_foreign_data_wrapper w
+WHERE {_not_of_an_extension('pg_foreign_data_wrapper', 'w')}
+ORDER BY w.fdwname
 ```
 
-`run_ownership_check` line 343
+`run_ownership_check` line 458
 
 ```sql
 SELECT srvname AS name, srvtype AS type, srvversion AS version,
@@ -2159,16 +2208,18 @@ SELECT srvname AS name, srvtype AS type, srvversion AS version,
 FROM pg_foreign_server s ORDER BY srvname
 ```
 
-`run_ownership_check` line 359
+`run_ownership_check` line 464
 
 ```sql
-SELECT lanname AS name, pg_get_userbyid(lanowner) AS owner,
-       lanispl AS is_pl, lanpltrusted AS trusted
-FROM pg_language WHERE lanispl OR lanname NOT IN ('internal','c','sql')
-ORDER BY lanname
+SELECT l.lanname AS name, pg_get_userbyid(l.lanowner) AS owner,
+       l.lanispl AS is_pl, l.lanpltrusted AS trusted
+FROM pg_language l
+WHERE (l.lanispl OR l.lanname NOT IN ('internal','c','sql'))
+  AND {_not_of_an_extension('pg_language', 'l')}
+ORDER BY l.lanname
 ```
 
-`run_ownership_check` line 375
+`run_ownership_check` line 472
 
 ```sql
 SELECT pubname AS name, pg_get_userbyid(pubowner) AS owner,
@@ -2177,38 +2228,105 @@ SELECT pubname AS name, pg_get_userbyid(pubowner) AS owner,
 FROM pg_publication ORDER BY pubname
 ```
 
-`run_ownership_check` line 390
+`run_ownership_check` line 480
 
 ```sql
 SELECT subname AS name, pg_get_userbyid(subowner) AS owner,
        subenabled AS enabled
-FROM pg_subscription ORDER BY subname
+FROM pg_subscription
+WHERE subdbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+ORDER BY subname
 ```
 
-`run_ownership_check` line 407
+`run_ownership_check` line 487
+
+```sql
+SELECT evtname AS name, pg_get_userbyid(evtowner) AS owner, evtevent AS event,
+       evtenabled <> 'D' AS enabled
+FROM pg_event_trigger ORDER BY evtname
+```
+
+`run_ownership_check` line 492
+
+```sql
+SELECT e.extname AS name, pg_get_userbyid(e.extowner) AS owner,
+       n.nspname AS schema, e.extversion AS version,
+       (SELECT count(*) FROM pg_depend d
+         WHERE d.refclassid = 'pg_extension'::regclass AND d.refobjid = e.oid
+           AND d.deptype = 'e')::int AS objects
+FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
+ORDER BY e.extname
+```
+
+`run_ownership_check` line 501
+
+```sql
+SELECT pg_get_userbyid(lomowner) AS owner, count(*)::int AS large_objects
+FROM pg_largeobject_metadata GROUP BY lomowner ORDER BY 2 DESC, 1
+```
+
+`run_ownership_check` line 504
+
+```sql
+SELECT d.datname AS database, pg_get_userbyid(d.datdba) AS owner,
+       d.datname = current_database() AS this_one
+FROM pg_database d WHERE NOT d.datistemplate OR d.datname = current_database()
+ORDER BY d.datname
+```
+
+`run_ownership_check` line 509
+
+```sql
+SELECT spcname AS tablespace, pg_get_userbyid(spcowner) AS owner
+FROM pg_tablespace WHERE spcname !~ '^pg_' ORDER BY spcname
+```
+
+`run_ownership_check` line 512
+
+```sql
+SELECT pg_get_userbyid(s.refobjid) AS owner, d.datname AS database, count(*)::int AS objects
+FROM pg_shdepend s JOIN pg_database d ON d.oid = s.dbid
+WHERE s.refclassid = 'pg_authid'::regclass AND s.deptype = 'o'
+  AND d.datname <> current_database()
+  AND s.classid <> 'pg_database'::regclass
+GROUP BY s.refobjid, d.datname ORDER BY 1, 2
+```
+
+`run_ownership_check` line 551
 
 ```sql
 WITH all_owned AS (
+    SELECT pg_get_userbyid(n.nspowner) AS owner, 'schema' AS kind
+    FROM pg_namespace n
+    WHERE n.nspname NOT LIKE 'pg_%%' AND n.nspname <> 'information_schema' AND ({flt})
+    UNION ALL
     SELECT pg_get_userbyid(c.relowner) AS owner,
            CASE c.relkind WHEN 'r' THEN 'table' WHEN 'p' THEN 'parted'
                           WHEN 'v' THEN 'view'  WHEN 'm' THEN 'matview'
                           WHEN 'f' THEN 'foreign' WHEN 'S' THEN 'sequence' END AS kind
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r','p','v','m','f','S')
-      AND n.nspname NOT LIKE 'pg_%'
+      AND n.nspname NOT LIKE 'pg_%%'
       AND n.nspname <> 'information_schema'
+      AND {_not_of_an_extension('pg_class', 'c')}
+      AND ({flt})
     UNION ALL
     SELECT pg_get_userbyid(p.proowner), 'function'
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname NOT LIKE 'pg_%'
+    WHERE n.nspname NOT LIKE 'pg_%%'
       AND n.nspname <> 'information_schema'
       AND NOT {_PART_OF_ANOTHER_OBJECT}
+      AND {_not_of_an_extension('pg_proc', 'p')}
+      AND ({flt})
     UNION ALL
     SELECT pg_get_userbyid(t.typowner), 'type'
     FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
     WHERE {_OWNED_TYPE}
-      AND n.nspname NOT LIKE 'pg_%'
+      AND n.nspname NOT LIKE 'pg_%%'
       AND n.nspname <> 'information_schema'
+      AND {_not_of_an_extension('pg_type', 't')}
+      AND ({flt})
+    {outside}
 )
 SELECT owner, kind, count(*)::int AS count
 FROM all_owned
@@ -2216,12 +2334,14 @@ GROUP BY owner, kind
 ORDER BY owner, kind
 ```
 
-**sql** - `run_ownership_check` line 447
+**sql** - `run_ownership_check` line 608
 
 ```sql
 SELECT
     n.nspname AS schema,
-    pg_get_userbyid(n.nspowner) AS schema_owner,
+    CASE WHEN n.nspowner = (SELECT oid FROM pg_roles WHERE rolname = 'pg_database_owner')
+         THEN pg_get_userbyid({eff_schema_owner}) || ' (as pg_database_owner)'
+         ELSE pg_get_userbyid(n.nspowner) END AS schema_owner,
     c.relname AS object,
     CASE c.relkind WHEN 'r' THEN 'table' WHEN 'p' THEN 'parted'
                    WHEN 'v' THEN 'view'  WHEN 'm' THEN 'matview'
@@ -2232,16 +2352,18 @@ JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r','p','v','m','S')
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
-  AND c.relowner <> n.nspowner
+  AND c.relowner <> {eff_schema_owner}
+  AND {_not_of_an_extension('pg_class', 'c')}
   AND ({flt})
 ORDER BY n.nspname, c.relname
 ```
 
-`run_ownership_check` line 494
+`run_ownership_check` line 664
 
 ```sql
 SELECT pg_get_userbyid(c.relowner) AS owner,
-       count(*)                    AS n
+       count(*)                    AS n,
+       array_agg(n.nspname || '.' || c.relname ORDER BY n.nspname, c.relname) AS names
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN pg_roles ro ON ro.oid = c.relowner
@@ -2249,12 +2371,13 @@ WHERE c.relkind IN ('r','p','v','m','S','f')
   AND ro.rolsuper = true
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'c')}
   AND ({flt})
 GROUP BY ro.rolname, c.relowner
 ORDER BY n DESC
 ```
 
-`run_ownership_check` line 521
+`run_ownership_check` line 693
 
 ```sql
 SELECT pg_get_userbyid(p.proowner) AS owner,
@@ -2267,18 +2390,19 @@ WHERE ro.rolsuper = true
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
   AND NOT {_PART_OF_ANOTHER_OBJECT}
+  AND {_not_of_an_extension('pg_proc', 'p')}
   AND ({flt})
 GROUP BY p.proowner, ro.rolname
 ORDER BY n_total DESC
 ```
 
-`run_ownership_check` line 539
+`run_ownership_check` line 712
 
 ```sql
 SECURITY DEFINER routine(s) in scope owned by superuser '
 ```
 
-`run_ownership_check` line 554
+`run_ownership_check` line 727
 
 ```sql
 SELECT n.nspname AS schema,
@@ -2295,7 +2419,7 @@ WHERE c.relkind IN ('r','p','v','m','S','f')
 ORDER BY n.nspname, c.relname
 ```
 
-`run_ownership_check` line 584
+`run_ownership_check` line 757
 
 ```sql
 SELECT pg_get_userbyid(n.nspowner) AS owner,
@@ -2305,7 +2429,7 @@ JOIN pg_roles r ON r.oid = n.nspowner
 WHERE n.nspname = 'public'
 ```
 
-`run_ownership_check` line 604
+`run_ownership_check` line 780
 
 ```sql
 SELECT n.nspname AS schema,
@@ -2315,11 +2439,134 @@ JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r','p','v','m','S','f')
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'c')}
   AND ({flt})
 GROUP BY n.nspname
 HAVING count(DISTINCT c.relowner) >= 3
 ORDER BY count(DISTINCT c.relowner) DESC
 LIMIT 20
+```
+
+`run_ownership_check` line 807
+
+```sql
+SELECT ro.rolname AS owner, to_char(ro.rolvaliduntil, 'YYYY-MM-DD') AS until,
+       count(*) AS n,
+       array_agg(n.nspname || '.' || c.relname ORDER BY n.nspname, c.relname) AS names
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_roles ro ON ro.oid = c.relowner
+WHERE c.relkind IN ('r','p','v','m','S','f')
+  AND ro.rolcanlogin AND ro.rolvaliduntil < now()
+  AND n.nspname NOT LIKE 'pg_%%'
+  AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'c')}
+  AND ({flt})
+GROUP BY ro.rolname, ro.rolvaliduntil
+ORDER BY count(*) DESC
+```
+
+`run_ownership_check` line 840
+
+```sql
+SELECT n.nspname || '.' || v.relname AS view, pg_get_userbyid(v.relowner) AS owner,
+       array_agg(DISTINCT tn.nspname || '.' || t.relname) AS cannot_read
+FROM pg_class v
+JOIN pg_namespace n ON n.oid = v.relnamespace
+JOIN pg_rewrite rw ON rw.ev_class = v.oid
+JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+                AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> v.oid
+JOIN pg_class t ON t.oid = d.refobjid AND t.relkind IN ('r','p','v','m','f')
+JOIN pg_namespace tn ON tn.oid = t.relnamespace
+WHERE v.relkind IN ('v','m')
+  AND n.nspname NOT LIKE 'pg_%%'
+  AND n.nspname <> 'information_schema'
+  AND tn.nspname NOT LIKE 'pg_%%' AND tn.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'v')}
+  {invoker}
+  AND NOT has_table_privilege(v.relowner, t.oid, 'SELECT')
+  AND ({flt})
+GROUP BY n.nspname, v.relname, v.relowner
+ORDER BY 1
+LIMIT 50
+```
+
+`run_ownership_check` line 877
+
+```sql
+SELECT n.nspname || '.' || c.relname AS partition, pg_get_userbyid(c.relowner) AS owner,
+       pn.nspname || '.' || p.relname AS parent, pg_get_userbyid(p.relowner) AS parent_owner
+FROM pg_inherits i
+JOIN pg_class c ON c.oid = i.inhrelid AND c.relispartition
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_class p ON p.oid = i.inhparent
+JOIN pg_namespace pn ON pn.oid = p.relnamespace
+WHERE c.relowner <> p.relowner
+  AND n.nspname NOT LIKE 'pg_%%'
+  AND n.nspname <> 'information_schema'
+  AND ({flt})
+ORDER BY 3, 1
+LIMIT 50
+```
+
+`run_ownership_check` line 896
+
+```sql
+ALTER TABLE {r['partition']} OWNER TO {r['parent_owner']}
+```
+
+`run_ownership_check` line 904
+
+```sql
+SELECT ro.rolname AS owner, count(*) AS n,
+       array_agg(n.nspname || '.' || c.relname ORDER BY n.nspname, c.relname) AS names
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_roles ro ON ro.oid = c.relowner
+WHERE c.relkind IN ('r','p','v','m','f')
+  AND ro.rolcanlogin AND NOT ro.rolsuper
+  AND n.nspname NOT LIKE 'pg_%%'
+  AND n.nspname <> 'information_schema'
+  AND {_not_of_an_extension('pg_class', 'c')}
+  AND ({flt})
+GROUP BY ro.rolname
+ORDER BY count(*) DESC
+LIMIT 20
+```
+
+`run_ownership_check` line 950
+
+```sql
+SELECT o.rolname AS owner, o.rolcanlogin AS can_login, o.rolsuper AS is_superuser,
+       (o.rolvaliduntil IS NOT NULL AND o.rolvaliduntil < now()) AS expired,
+       to_char(o.rolvaliduntil, 'YYYY-MM-DD') AS valid_until,
+       shobj_description(o.oid, 'pg_authid') AS comment,
+       -- The role the cluster was initialised as owns the system's
+       -- own objects: REASSIGN OWNED refuses it, whatever the rights.
+       (o.oid = 10) AS bootstrap,
+       ARRAY(SELECT m.rolname FROM pg_roles m
+              WHERE m.oid <> o.oid AND m.rolcanlogin AND NOT m.rolsuper
+                AND pg_has_role(m.oid, o.oid, 'USAGE') ORDER BY 1) AS acts_as,
+       ARRAY(SELECT m.rolname FROM pg_roles m
+              WHERE m.oid <> o.oid AND m.rolcanlogin AND NOT m.rolsuper
+                AND NOT pg_has_role(m.oid, o.oid, 'USAGE')
+                AND pg_has_role(m.oid, o.oid, '{set_priv}') ORDER BY 1) AS after_set_role
+FROM pg_roles o
+WHERE o.rolname = ANY(%s)
+ORDER BY o.rolname
+```
+
+`run_ownership_check` line 980
+
+```sql
+SELECT pg_get_userbyid(d.defaclrole) AS owner,
+       COALESCE(n.nspname, '(every schema)') AS schema,
+       CASE d.defaclobjtype WHEN 'r' THEN 'tables' WHEN 'S' THEN 'sequences'
+            WHEN 'f' THEN 'functions' WHEN 'T' THEN 'types' WHEN 'n' THEN 'schemas'
+            ELSE d.defaclobjtype::text END AS objects,
+       array_to_string(d.defaclacl, ', ') AS grants
+FROM pg_default_acl d LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
+ORDER BY 1, 2, 3
 ```
 
 ## checks/partition_runway.py
@@ -2923,7 +3170,7 @@ WHERE m.rolname = %s
 ORDER BY g.rolname
 ```
 
-`_sql_role_direct_memberships` line 53
+`_sql_role_direct_memberships` line 65
 
 ```sql
 SELECT
@@ -2931,7 +3178,10 @@ SELECT
     shobj_description(g.oid, 'pg_authid') AS role_comment,
     am.admin_option,
     {inh_col}
-    pg_has_role(%s, g.oid, 'USAGE') AS effectively_inherits
+    {set_col}
+    pg_get_userbyid(am.grantor) AS granted_by,
+    pg_has_role(%s, g.oid, 'USAGE') AS effectively_inherits,
+    pg_has_role(%s, g.oid, '{_set_priv(server_vnum)}') AS can_set_role
 FROM pg_auth_members am
 JOIN pg_roles m ON m.oid = am.member
 JOIN pg_roles g ON g.oid = am.roleid
@@ -2939,7 +3189,7 @@ WHERE m.rolname = %s
 ORDER BY g.rolname
 ```
 
-**_SQL_ROLE_TRANSITIVE** - `(module)` line 69
+**_SQL_ROLE_TRANSITIVE** - `(module)` line 84
 
 ```sql
 WITH RECURSIVE chain AS (
@@ -2948,7 +3198,8 @@ WITH RECURSIVE chain AS (
         g.rolname AS role,
         1 AS depth,
         ARRAY[m.rolname, g.rolname] AS path,
-        pg_has_role(m.rolname, g.oid, 'USAGE') AS effectively_inherits
+        pg_has_role(m.rolname, g.oid, 'USAGE') AS effectively_inherits,
+        pg_has_role(m.rolname, g.oid, '{SET_PRIV}') AS can_set_role
     FROM pg_auth_members am
     JOIN pg_roles m ON m.oid = am.member
     JOIN pg_roles g ON g.oid = am.roleid
@@ -2959,7 +3210,8 @@ WITH RECURSIVE chain AS (
         g2.rolname,
         chain.depth + 1,
         chain.path || g2.rolname,
-        pg_has_role(chain.root, g2.oid, 'USAGE')
+        pg_has_role(chain.root, g2.oid, 'USAGE'),
+        pg_has_role(chain.root, g2.oid, '{SET_PRIV}')
     FROM chain
     JOIN pg_roles m2 ON m2.rolname = chain.role
     JOIN pg_auth_members am2 ON am2.member = m2.oid
@@ -2970,32 +3222,45 @@ SELECT
     role AS granted_role,
     depth,
     array_to_string(path, ' → ') AS path,
-    effectively_inherits
+    effectively_inherits,
+    can_set_role
 FROM chain
 ORDER BY depth, role
 ```
 
-**_SQL_ROLE_DB_PRIVS** - `(module)` line 103
+**_SQL_ROLE_DB_PRIVS** - `(module)` line 121
 
 ```sql
 SELECT
     d.datname AS database,
     has_database_privilege(%s, d.oid, 'CONNECT')   AS connect,
     has_database_privilege(%s, d.oid, 'CREATE')    AS create,
-    has_database_privilege(%s, d.oid, 'TEMPORARY') AS temporary
+    has_database_privilege(%s, d.oid, 'TEMPORARY') AS temporary,
+    -- Whose grant it is: the role itself, a role whose rights it uses, or
+    -- PUBLIC. A bare true said that it may, never why.
+    (SELECT string_agg(DISTINCT CASE WHEN a.grantee = 0 THEN 'PUBLIC'
+                                     ELSE pg_get_userbyid(a.grantee) END, ', ')
+       FROM aclexplode(COALESCE(d.datacl, acldefault('d', d.datdba))) a
+      WHERE CASE WHEN a.grantee = 0 THEN true
+                 ELSE pg_has_role(%s, a.grantee, 'USAGE') END) AS comes_from
 FROM pg_database d
 WHERE d.datistemplate = false
 ORDER BY d.datname
 ```
 
-**_SQL_ROLE_SCHEMA_PRIVS** - `(module)` line 121
+**_SQL_ROLE_SCHEMA_PRIVS** - `(module)` line 146
 
 ```sql
 SELECT
     n.nspname AS schema,
     pg_get_userbyid(n.nspowner) AS owner,
     has_schema_privilege(%s, n.oid, 'USAGE')  AS usage,
-    has_schema_privilege(%s, n.oid, 'CREATE') AS create
+    has_schema_privilege(%s, n.oid, 'CREATE') AS create,
+    (SELECT string_agg(DISTINCT CASE WHEN a.grantee = 0 THEN 'PUBLIC'
+                                     ELSE pg_get_userbyid(a.grantee) END, ', ')
+       FROM aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) a
+      WHERE CASE WHEN a.grantee = 0 THEN true
+                 ELSE pg_has_role(%s, a.grantee, 'USAGE') END) AS comes_from
 FROM pg_namespace n
 WHERE n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
@@ -3007,7 +3272,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname
 ```
 
-**_USER_ROLES_CTE** - `(module)` line 140
+**_USER_ROLES_CTE** - `(module)` line 170
 
 ```sql
 WITH user_roles AS (
@@ -3017,7 +3282,7 @@ WITH user_roles AS (
 )
 ```
 
-`(module)` line 148
+`(module)` line 178
 
 ```sql
 SELECT
@@ -3046,7 +3311,7 @@ WHERE c.relkind IN ('r','v','m','f','p')
 ORDER BY schema, name, privilege
 ```
 
-**_SQL_ROLE_OWNED_TABLES** - `(module)` line 175
+**_SQL_ROLE_OWNED_TABLES** - `(module)` line 205
 
 ```sql
 SELECT
@@ -3055,23 +3320,58 @@ SELECT
     CASE c.relkind
         WHEN 'r' THEN 'table' WHEN 'v' THEN 'view'
         WHEN 'm' THEN 'matview' WHEN 'p' THEN 'parted'
-        WHEN 'f' THEN 'foreign' WHEN 'S' THEN 'sequence' END AS kind
+        WHEN 'f' THEN 'foreign' WHEN 'S' THEN 'sequence' END AS kind,
+    r.rolname AS owner,
+    -- Owner rights are the rights of the owning ROLE, and a member that
+    -- uses that role's rights has them too: it may ALTER and DROP the
+    -- object exactly as the owner does. "its own" / "as <role>" /
+    -- "after SET ROLE <role>" says which of the three this is.
+    CASE WHEN r.rolname = %s THEN 'its own'
+         WHEN pg_has_role(%s, r.oid, 'USAGE') THEN 'as ' || r.rolname
+         ELSE 'after SET ROLE ' || r.rolname END AS owner_rights
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 JOIN pg_roles r ON r.oid = c.relowner
 WHERE c.relkind IN ('r','v','m','f','p','S')
   AND n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
-  -- DIRECT ownership only - PG ownership doesn't inherit. Earlier this
-  -- query included objects owned by any role the target was a member of
-  -- (via pg_has_role USAGE), which made the list look like the whole
-  -- cluster when the target was a member of a superuser/admin role.
-  -- The cluster-wide owned-by-anyone view lives in Object ownership.
-  AND r.rolname = %s
-ORDER BY schema, name
+  AND NOT EXISTS (SELECT 1 FROM pg_depend xd WHERE xd.classid = 'pg_class'::regclass
+                     AND xd.objid = c.oid AND xd.deptype = 'e')
+  -- Not through a superuser role: that is the whole cluster, and the
+  -- finding "can become superuser" says it in one line.
+  AND (r.rolname = %s
+       OR (NOT r.rolsuper AND (pg_has_role(%s, r.oid, 'USAGE')
+                               OR pg_has_role(%s, r.oid, '{SET_PRIV}'))))
+ORDER BY (r.rolname <> %s), r.rolname, schema, name
 ```
 
-`(module)` line 198
+**_SQL_ROLE_AFTER_SET** - `(module)` line 241
+
+```sql
+SELECT
+    r.rolname AS role,
+    r.rolsuper AS superuser,
+    {BYPASS_RLS} AS bypass_rls,
+    r.rolcreatedb AS create_db,
+    r.rolcreaterole AS create_role,
+    (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relowner = r.oid AND c.relkind IN ('r','p','v','m','f','S')
+        AND n.nspname NOT LIKE 'pg_%%' AND n.nspname <> 'information_schema')::int AS owns_relations,
+    (SELECT count(*) FROM pg_namespace n
+      WHERE n.nspowner = r.oid AND n.nspname NOT LIKE 'pg_%%'
+        AND n.nspname <> 'information_schema')::int AS owns_schemas,
+    (SELECT count(DISTINCT c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace,
+            LATERAL aclexplode(c.relacl) a
+      WHERE a.grantee = r.oid AND c.relkind IN ('r','p','v','m','f','S')
+        AND n.nspname NOT LIKE 'pg_%%' AND n.nspname <> 'information_schema')::int AS granted_relations
+FROM pg_roles r
+WHERE r.rolname <> %s
+  AND pg_has_role(%s, r.oid, '{SET_PRIV}')
+  AND NOT pg_has_role(%s, r.oid, 'USAGE')
+ORDER BY r.rolsuper DESC, r.rolname
+```
+
+`(module)` line 265
 
 ```sql
 SELECT
@@ -3099,7 +3399,7 @@ WHERE a.attacl IS NOT NULL
 ORDER BY schema, "table", "column", privilege
 ```
 
-`(module)` line 224
+`(module)` line 291
 
 ```sql
 SELECT
@@ -3123,7 +3423,7 @@ WHERE c.relkind = 'S'
 ORDER BY schema, name, privilege
 ```
 
-`_sql_role_function_privs` line 255
+`_sql_role_function_privs` line 322
 
 ```sql
 SELECT
@@ -3149,7 +3449,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY schema, function, privilege
 ```
 
-`(module)` line 283
+`(module)` line 350
 
 ```sql
 SELECT
@@ -3175,7 +3475,7 @@ WHERE a.grantee = 0
 ORDER BY owner, schema, object_type, privilege
 ```
 
-`(module)` line 307
+`(module)` line 374
 
 ```sql
 SELECT
@@ -3207,7 +3507,7 @@ WHERE 0 = ANY(pol.polroles)
 ORDER BY schema, "table", policy
 ```
 
-`(module)` line 339
+`(module)` line 406
 
 ```sql
 SELECT
@@ -3233,7 +3533,7 @@ WHERE t.typacl IS NOT NULL
 ORDER BY n.nspname, t.typname, a.privilege_type
 ```
 
-`(module)` line 364
+`(module)` line 431
 
 ```sql
 SELECT
@@ -3251,7 +3551,7 @@ WHERE f.fdwacl IS NOT NULL
 ORDER BY f.fdwname, a.privilege_type
 ```
 
-`(module)` line 381
+`(module)` line 448
 
 ```sql
 SELECT
@@ -3269,7 +3569,7 @@ WHERE s.srvacl IS NOT NULL
 ORDER BY s.srvname, a.privilege_type
 ```
 
-`(module)` line 398
+`(module)` line 465
 
 ```sql
 SELECT
@@ -3288,7 +3588,7 @@ WHERE l.lanacl IS NOT NULL
 ORDER BY l.lanname, a.privilege_type
 ```
 
-`(module)` line 416
+`(module)` line 483
 
 ```sql
 SELECT
@@ -3306,7 +3606,7 @@ WHERE t.spcacl IS NOT NULL
 ORDER BY t.spcname, a.privilege_type
 ```
 
-**_SQL_ROLE_CLUSTER_OWNED** - `(module)` line 435
+**_SQL_ROLE_CLUSTER_OWNED** - `(module)` line 502
 
 ```sql
 SELECT 'database' AS kind, datname AS name
@@ -3331,7 +3631,7 @@ SELECT 'language', lanname
 ORDER BY 1, 2
 ```
 
-**_SQL_ROLE_PUBSUB_OWNED** - `(module)` line 460
+**_SQL_ROLE_PUBSUB_OWNED** - `(module)` line 527
 
 ```sql
 SELECT 'publication' AS kind, pubname AS name
@@ -3344,7 +3644,7 @@ SELECT 'subscription', subname
 ORDER BY 1, 2
 ```
 
-`_build_role_audit_ctx` line 513
+`_build_role_audit_ctx` line 582
 
 ```sql
 SELECT rolsuper, {BYPASS} AS rolbypassrls, rolcreaterole, rolreplication,
@@ -3352,7 +3652,7 @@ SELECT rolsuper, {BYPASS} AS rolbypassrls, rolcreaterole, rolreplication,
 FROM pg_roles WHERE rolname = %s
 ```
 
-`_build_role_audit_ctx` line 535
+`_build_role_audit_ctx` line 604
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3364,7 +3664,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
   AND n.nspname <> 'information_schema'
 ```
 
-`_build_role_audit_ctx` line 558
+`_build_role_audit_ctx` line 627
 
 ```sql
 SELECT n.nspname AS schema, c.relname AS name
@@ -3377,25 +3677,25 @@ WHERE ro.rolname = %s
   AND n.nspname <> 'information_schema'
 ```
 
-`_build_role_audit_ctx` line 579
+`_build_role_audit_ctx` line 652
 
 ```sql
 SELECT
   (SELECT r.rolname FROM pg_roles r
     WHERE r.rolsuper = true AND r.rolname <> %s
-      AND pg_has_role(%s, r.oid, 'USAGE')
-    LIMIT 1) AS super_via,
+      AND pg_has_role(%s, r.oid, '{SP}')
+    ORDER BY r.rolname LIMIT 1) AS super_via,
   (SELECT r.rolname FROM pg_roles r
-    WHERE {BYPASS_VIA} = true AND r.rolname <> %s
-      AND pg_has_role(%s, r.oid, 'USAGE')
-    LIMIT 1) AS bypass_via,
+    WHERE {BYPASS_VIA} = true AND NOT r.rolsuper AND r.rolname <> %s
+      AND pg_has_role(%s, r.oid, '{SP}')
+    ORDER BY r.rolname LIMIT 1) AS bypass_via,
   (SELECT r.rolname FROM pg_roles r
-    WHERE r.rolreplication = true AND r.rolname <> %s
-      AND pg_has_role(%s, r.oid, 'USAGE')
-    LIMIT 1) AS repl_via
+    WHERE (r.rolcreaterole OR r.rolcreatedb) AND NOT r.rolsuper AND r.rolname <> %s
+      AND pg_has_role(%s, r.oid, '{SP}')
+    ORDER BY r.rolname LIMIT 1) AS create_via
 ```
 
-`_build_role_audit_ctx` line 616
+`_build_role_audit_ctx` line 687
 
 ```sql
 SELECT CASE
@@ -3407,31 +3707,31 @@ END AS m
 FROM pg_shadow WHERE usename = %s
 ```
 
-`_interp_db_priv` line 705
+`_interp_db_priv` line 792
 
 ```sql
 CREATE (can create schemas inside)
 ```
 
-`_collect_role_findings` line 909
+`_collect_role_findings` line 1048
 
 ```sql
-REVOKE the membership, or grant with INHERIT FALSE (PG16+), or NOINHERIT on '{p0}'
+SET ROLE {p0} makes the target's session a superuser, and its membership allows that
 ```
 
-`_collect_role_findings` line 915
+`_collect_role_findings` line 1055
 
 ```sql
 ALTER ROLE {p0} NOBYPASSRLS if not required
 ```
 
-`_collect_role_findings` line 937
+`_collect_role_findings` line 1113
 
 ```sql
 SET password_encryption = 'scram-sha-256'; then \password {p0} (or ALTER ROLE)
 ```
 
-`_collect_role_findings` line 980
+`_collect_role_findings` line 1156
 
 ```sql
 GRANT USAGE ON SCHEMA <schema> TO {p0} for each, or REVOKE the dangling table grants
@@ -3522,7 +3822,6 @@ SELECT
     r.rolcanlogin    AS can_login,
     r.rolsuper       AS is_superuser,
     r.rolinherit     AS inherits,
-    r.rolinherit     AS member_role_inherit,
     r.rolcreatedb    AS create_db,
     r.rolcreaterole  AS create_role,
     r.rolreplication AS replication,
@@ -3546,7 +3845,7 @@ WHERE r.rolcanlogin = false
 ORDER BY r.rolname
 ```
 
-**_SQL_ROLES_MEMBERSHIPS** - `(module)` line 135
+**_SQL_ROLES_MEMBERSHIPS** - `(module)` line 134
 
 ```sql
 SELECT
@@ -3561,7 +3860,7 @@ JOIN pg_roles g ON g.oid = am.roleid
 ORDER BY m.rolname, g.rolname
 ```
 
-`_sql_roles_memberships` line 152
+`_sql_roles_memberships` line 158
 
 ```sql
 SELECT
@@ -3569,20 +3868,23 @@ SELECT
     g.rolname AS granted_role,
     am.admin_option,
     {inh_col}
-    pg_has_role(m.rolname, g.oid, 'USAGE') AS effectively_inherits
+    {set_col}
+    pg_get_userbyid(am.grantor) AS granted_by,
+    pg_has_role(m.rolname, g.oid, 'USAGE') AS effectively_inherits,
+    pg_has_role(m.rolname, g.oid, '{set_priv}') AS can_set_role
 FROM pg_auth_members am
 JOIN pg_roles m ON m.oid = am.member
 JOIN pg_roles g ON g.oid = am.roleid
 ORDER BY m.rolname, g.rolname
 ```
 
-`_auth_without_shadow` line 194
+`_auth_without_shadow` line 203
 
 ```sql
 SELECT current_user, current_database()
 ```
 
-`run_roles_list_check` line 384
+`run_roles_list_check` line 395
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3591,7 +3893,7 @@ WHERE rolsuper = true AND rolcanlogin = true
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 406
+`run_roles_list_check` line 417
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3600,7 +3902,7 @@ WHERE rolbypassrls = true AND rolsuper = false
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 425
+`run_roles_list_check` line 436
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3609,7 +3911,7 @@ WHERE rolcreaterole = true AND rolsuper = false
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 443
+`run_roles_list_check` line 454
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3621,7 +3923,7 @@ WHERE rolcanlogin = true
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 464
+`run_roles_list_check` line 485
 
 ```sql
 SELECT rolname,
@@ -3634,14 +3936,14 @@ WHERE rolcanlogin = true
 ORDER BY rolvaliduntil
 ```
 
-`run_roles_list_check` line 487
+`run_roles_list_check` line 508
 
 ```sql
 SELECT coalesce((SELECT setting::bigint FROM pg_settings
                   WHERE name = 'password_expiration_warning_threshold'), 604800) AS s
 ```
 
-`run_roles_list_check` line 492
+`run_roles_list_check` line 513
 
 ```sql
 SELECT rolname, to_char(rolvaliduntil, 'YYYY-MM-DD HH24:MI') AS expires_at
@@ -3654,13 +3956,49 @@ WHERE rolcanlogin = true
 ORDER BY rolvaliduntil
 ```
 
-`run_roles_list_check` line 505
+`run_roles_list_check` line 526
 
 ```sql
 ALTER ROLE ... VALID UNTIL '...' (or set a new password) before it lapses and the login stops working
 ```
 
-`run_roles_list_check` line 524
+`run_roles_list_check` line 538
+
+```sql
+SELECT m.rolname AS member, min(g.rolname) AS su
+FROM pg_roles m JOIN pg_roles g ON g.rolsuper AND g.oid <> m.oid
+WHERE NOT m.rolsuper AND m.rolname !~ '^pg_'
+  AND pg_has_role(m.oid, g.oid, '{set_priv}')
+GROUP BY m.rolname ORDER BY m.rolname
+```
+
+`run_roles_list_check` line 547
+
+```sql
+SET ROLE {r['su']} makes its session a superuser, and its membership allows that
+```
+
+`run_roles_list_check` line 558
+
+```sql
+WITH owners AS (
+    SELECT c.relowner AS oid, count(*) AS n
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind IN ('r','p','v','m','f')
+      AND n.nspname NOT LIKE 'pg_%' AND n.nspname <> 'information_schema'
+      AND NOT EXISTS (SELECT 1 FROM pg_depend xd WHERE xd.classid = 'pg_class'::regclass
+                         AND xd.objid = c.oid AND xd.deptype = 'e')
+    GROUP BY c.relowner
+)
+SELECT m.rolname AS member, o.rolname AS owner, w.n
+FROM owners w
+JOIN pg_roles o ON o.oid = w.oid AND NOT o.rolsuper
+JOIN pg_roles m ON m.oid <> o.oid AND m.rolcanlogin AND NOT m.rolsuper
+               AND pg_has_role(m.oid, o.oid, 'USAGE')
+ORDER BY m.rolname, o.rolname
+```
+
+`run_roles_list_check` line 607
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3670,7 +4008,7 @@ WHERE rolreplication = true AND rolcanlogin = true
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 543
+`run_roles_list_check` line 626
 
 ```sql
 SELECT d.datname
@@ -3680,13 +4018,13 @@ WHERE d.datistemplate = false
 ORDER BY d.datname
 ```
 
-`run_roles_list_check` line 556
+`run_roles_list_check` line 639
 
 ```sql
 REVOKE CONNECT ON DATABASE x FROM PUBLIC; then GRANT to specific roles
 ```
 
-`run_roles_list_check` line 567
+`run_roles_list_check` line 650
 
 ```sql
 SELECT n.nspname
@@ -3697,13 +4035,13 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname
 ```
 
-`run_roles_list_check` line 580
+`run_roles_list_check` line 663
 
 ```sql
 REVOKE CREATE ON SCHEMA {s} FROM PUBLIC;
 ```
 
-`run_roles_list_check` line 589
+`run_roles_list_check` line 672
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3721,7 +4059,7 @@ ORDER BY n.nspname, p.proname
 LIMIT 20
 ```
 
-`run_roles_list_check` line 608
+`run_roles_list_check` line 691
 
 ```sql
 REVOKE EXECUTE ... FROM PUBLIC and grant only to the roles that need it; pin search_path in the function body

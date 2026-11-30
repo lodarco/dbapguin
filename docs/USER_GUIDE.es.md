@@ -1,6 +1,6 @@
 # DBApguin - Guía de usuario
 
-**Para DBApguin 1.0.10**
+**Para DBApguin 1.0.11**
 
 *Esta guía se ha traducido del inglés con ayuda de IA. Si algo no está claro o difiere, prevalece el original en inglés (Ayuda → Guía de usuario, con la interfaz en inglés).*
 
@@ -13,35 +13,49 @@ delante.
 
 ## 1. Instalación
 
+DBApguin se publica para Linux, Windows y macOS. Cada versión lleva una lista de sumas de verificación:
+`sha256sum -c SHA256SUMS`, ejecutado en la carpeta con los archivos descargados, dice si llegaron completos.
+
 ### Linux
 
-1. Descarga `DBApguin-<versión>-x86_64.AppImage`.
-2. Hazlo ejecutable: `chmod +x DBApguin-*.AppImage`
-3. Doble clic o ejecútalo desde un terminal.
+**AppImage** - un solo archivo, no se instala nada:
 
-El AppImage es autónomo (~27 MB) y guarda sus datos en `~/.local/share/DBApguin/`.
+1. Hazlo ejecutable: `chmod +x DBApguin-x86_64.AppImage`
+2. Doble clic o ejecútalo desde un terminal.
 
-Si la ventana integrada no aparece, el AppImage muestra un diálogo con instrucciones de instalación para cada gestor de paquetes importante (apt, dnf, pacman, zypper, apk, emerge). El diálogo selecciona solo la pestaña de tu distribución y ofrece un botón «Copiar comando». Para Debian/Ubuntu el comando es:
+**Paquete para Debian y Ubuntu** - con una entrada en el menú de aplicaciones:
 
 ```
-sudo apt-get install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+sudo apt install ./dbapguin_<versión>_amd64.deb
 ```
 
-DBApguin es una aplicación de escritorio independiente: si WebKit2GTK no está disponible, NO abrirá en silencio una pestaña en tu navegador. Instala el paquete y vuelve a lanzar el AppImage.
+Se inicia desde el menú o con el comando `dbapguin`; `sudo apt remove dbapguin` lo quita.
+
+Ambos guardan las conexiones y los ajustes en `~/.local/share/DBApguin/`.
+
+La ventana la dibuja el WebKitGTK 4.1 del sistema. El paquete lo trae por sí solo. El AppImage no lo incluye: donde falta, DBApguin lo dice al arrancar y nombra el paquete que hay que instalar, para Debian y Ubuntu `sudo apt install libwebkit2gtk-4.1-0`. Un AppImage necesita además FUSE 2 (`sudo apt install libfuse2` en Ubuntu 22.04 y posteriores). DBApguin es una aplicación de escritorio: nunca se abre en su lugar en un navegador web.
 
 ### Windows
 
-1. Descomprime el zip de DBApguin donde quieras (Escritorio, `C:\Tools\`, etc.).
-2. Abre la carpeta.
-3. Doble clic en `DBApguin.exe`.
+**Instalador** (`DBApguin-<versión>-setup.exe`): ejecútalo. De forma predeterminada instala para el usuario que ha iniciado sesión, sin derechos de administrador; añade DBApguin al menú Inicio y, ejecutado sobre una versión anterior, la sustituye. Windows lo quita como cualquier otro programa (Configuración, Aplicaciones).
 
-El primer arranque puede mostrar SmartScreen («Windows protected your PC»). Pulsa «More info» y luego «Run anyway». DBApguin todavía no está firmado para Windows.
+**Versión portable** (`DBApguin-windows-x86_64.zip`): descomprímela donde quieras (el Escritorio, `C:\Tools\`), abre la carpeta y haz doble clic en `DBApguin.exe`. No se instala nada; para quitarla, borra la carpeta.
 
-Si falta Microsoft Edge WebView2 Runtime, la aplicación abre un diálogo con tres vías de instalación: (1) lanzar el `MicrosoftEdgeWebView2Setup.exe` incluido en la carpeta de la aplicación, (2) descargar el bootstrapper en línea desde `developer.microsoft.com/microsoft-edge/webview2/`, o (3) desplegar el instalador independiente mediante GPO / SCCM / Intune en entornos gestionados. Cada bloque tiene un botón «Copiar» para rutas y enlaces.
+Ambas guardan las conexiones y los ajustes en `%APPDATA%\DBApguin`, no en la carpeta del programa: una actualización, una desinstalación o una segunda copia no los tocan.
 
-La aplicación no se instala en el sistema; se ejecuta desde su carpeta. Para quitarla, borra la carpeta.
+Ninguna está firmada, así que el primer arranque puede mostrar SmartScreen («Windows protected your PC»): pulsa «More info» y luego «Run anyway».
 
-El diálogo de configuración lee su idioma de tus preferencias de DBApguin (`app_prefs.json` -> `language`); en el primer arranque sigue la configuración regional del sistema (croata para `hr_*`, inglés en los demás casos).
+La ventana la dibuja Microsoft Edge WebView2, parte de Windows 10 (1809 y posteriores) y de Windows 11. En un PC sin él, el instalador lo dice antes de instalar; el runtime es una descarga gratuita de Microsoft.
+
+### macOS
+
+Para Apple Silicon (M1 y posteriores): abre `DBApguin-<versión>-macOS-arm64.dmg` y copia DBApguin a Applications. La aplicación no tiene firma Developer ID ni está notarizada, así que la primera vez hay que decirle a macOS que la abra: System Settings, Privacy & Security, «Open Anyway» (en macOS anteriores: clic derecho en la aplicación, Open). Si macOS dice que la aplicación «is damaged and can't be opened», ejecuta una vez en Terminal: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
+
+Las conexiones y los ajustes están en `~/Library/Application Support/DBApguin`.
+
+### Los programas propios de PostgreSQL {#postgresql-client-programs}
+
+La copia de seguridad, la restauración y «Abrir psql (terminal)» ejecutan pg_dump, pg_restore y psql. DBApguin no los incluye: usa los instalados en el equipo y elige la copia que conviene al servidor. En Linux son el paquete del cliente de PostgreSQL de la distribución; en macOS Postgres.app o una fórmula postgresql de Homebrew; en Windows vienen con PostgreSQL, donde en su instalador basta con «Command Line Tools». Donde DBApguin no los encuentre por sí solo, indica su ruta en Ajustes, en Herramientas externas. Todo lo demás funciona sin ellos, y esos tres dicen qué falta.
 
 ## 1.4 Versiones de PostgreSQL admitidas
 
@@ -587,7 +601,7 @@ inflado solo podía atenderse reconstruyendo todos los índices de su tabla.
 
 **db-roles-list**: listado de roles y pertenencias más un barrido de seguridad: superusuario + login, BYPASSRLS sin superusuario, CREATEROLE en PG <16, login sin límite de conexiones y sin VALID UNTIL, roles de login caducados, hashes MD5 de contraseñas, REPLICATION + LOGIN, PUBLIC con CONNECT sobre bases, PUBLIC con CREATE sobre esquemas, rutinas SECURITY DEFINER propiedad de un superusuario con ejecución para PUBLIC.
 
-**db-role-perms** (elegir rol objetivo): 19 secciones (resumen, pertenencias, privilegios sobre base/esquema/tabla/columna/secuencia/función/tipo/fdw/servidor/lenguaje, privilegios por defecto, RLS) con una columna de interpretación por fila («vía PUBLIC», «WITH GRANT OPTION», «sin USAGE en el esquema X: la concesión no surte efecto», etc.) y un bloque de hallazgos que cruza secciones (superusuario efectivo por cadena, herencia de BYPASSRLS / CREATEROLE / REPLICATION, permisos de tabla sin USAGE de esquema, etc.).
+**db-role-perms** (elegir rol objetivo): 19 secciones (resumen, pertenencias, privilegios sobre base/esquema/tabla/columna/secuencia/función/tipo/fdw/servidor/lenguaje, privilegios por defecto, RLS) con una columna de interpretación por fila («vía PUBLIC», «WITH GRANT OPTION», «sin USAGE en el esquema X: la concesión no surte efecto», etc.) y un bloque de hallazgos que cruza secciones (puede hacerse superusuario con un SET ROLE, BYPASSRLS / CREATEROLE / CREATEDB tras SET ROLE, derechos de propietario mediante un rol, lo que da un rol integrado, permisos de tabla sin USAGE de esquema, etc.). Los atributos nunca se llaman heredados: los da un SET ROLE..
 
 **db-ownership** (elegir ámbito): listados de esquemas / tablas / secuencias / funciones / tipos / FDW / lenguajes / publicaciones / suscripciones más hallazgos (objetos de la aplicación propiedad de un superusuario, rutinas SECURITY DEFINER propiedad de un superusuario, OID de propietario colgando tras un DROP ROLE sin REASSIGN, esquema public con propietario que no es superusuario, esquemas con tres o más propietarios distintos).
 
@@ -1888,50 +1902,171 @@ errores de análisis funcionan igual.
 
 ### 5.7 Roles, usuarios y privilegios {#roles-users-and-privileges}
 
-#### El editor de roles
+#### Roles y usuarios en una sola pantalla
 
-`Resumen de roles y usuarios` lista usuarios con login y roles de grupo en dos
-tablas editables. Cada atributo booleano es un desplegable true/false;
-`conn_limit` y `valid_until` son campos de texto.
+`Resumen de roles y usuarios` es una lista de todos los roles, logins y roles
+de grupo juntos, con un panel al lado para el rol que elijas. Una fila dice de
+un vistazo lo que importa: si el rol puede iniciar sesión y cómo se guarda su
+contraseña, qué atributos tiene por sí mismo, de qué roles es miembro,
+cuántos miembros tiene, y una insignia cuando un hallazgo trata de él.
 
-`auth_method` dice cómo está guardada la contraseña de cada usuario:
-SCRAM-SHA-256, MD5 o ninguna. PostgreSQL solo deja leerlo a un superusuario. En
-Amazon RDS y Aurora, donde ningún usuario suyo lo es, el resumen lo lee con la
-extensión propia del servicio, `rds_tools`, y una contraseña MD5 se señala allí
-como en cualquier otro servidor. Si la extensión aún no está en la base de
-datos, la nota sobre la tabla lo dice y da la sentencia
-(`CREATE EXTENSION rds_tools;`). En un servicio que no ofrece nada parecido, y
-para un rol que no es superusuario en su propio servidor, la columna dice por
-qué está vacía; todo lo demás sobre los roles aparece en ambos casos.
+Una pertenencia se dibuja como lo que da. Una etiqueta simple es un rol cuyos
+derechos el miembro usa por sí mismo. Una discontinua marcada `SET ROLE` no da
+nada hasta que el miembro cambia a ese rol. Una punteada marcada `solo ADMIN`
+no se puede usar en absoluto, solo ceder. Cuando una pertenencia lleva a algo
+serio, la fila lo dice con palabras: a un `SET ROLE` de superusuario, o
+derechos de propietario mediante un rol.
 
-**Primero elige el rol, luego la acción.** Haz clic en la fila para
-seleccionarla, o marca su casilla; ctrl-clic y las casillas seleccionan varios.
-Una fila de botones está junto a *+ Create role / user* y actúa sobre lo
-seleccionado: permanece oculta mientras no haya nada seleccionado. Con varios
-roles seleccionados siguen activas las acciones que tienen sentido sobre un
-conjunto (**Privileges**, **Lock**, **Drop**, **Save**) y las que editan los
-ajustes de un solo rol se atenúan y explican por qué.
+**Mostrar** reduce la lista a logins o a roles de grupo; los roles integrados
+`pg_` quedan fuera hasta marcar su casilla. **Conviene revisar** tiene una
+etiqueta por tipo de hallazgo, con el número de roles a los que afecta: un
+clic filtra la lista a esos roles y dice en una línea por qué importa, y el
+mismo clic quita el filtro. La búsqueda encuentra un rol por su nombre, su
+comentario o un rol del que es miembro.
 
-**Guardar** envía solo la diferencia, así que un rol que solo miraste no genera
-nada. Con varios seleccionados emite una sentencia `ALTER ROLE` por cada rol
-que realmente cambiaste, y los enumera antes en la confirmación.
+La columna de inicio de sesión dice cómo se guarda la contraseña de cada
+login: SCRAM-SHA-256, MD5 o ninguna. PostgreSQL solo deja leer eso a un
+superusuario. En Amazon RDS y Aurora, donde ningún login tuyo lo es, el
+resumen lo lee mediante la extensión propia del servicio `rds_tools`, y una
+contraseña MD5 se marca allí como en cualquier otro servidor. Donde la
+extensión aún no está en la base de datos, una nota bajo los filtros lo dice y
+da la sentencia (`CREATE EXTENSION rds_tools;`). En un servicio que no ofrece
+nada parecido, y para un rol que no es superusuario en tu propio servidor, la
+nota dice por qué la columna está vacía; todo lo demás sobre los roles se
+lista en ambos casos.
 
-**Edit** abre ese rol en su propia pestaña: atributos, privilegios y
-pertenencias en un solo lugar, una pestaña por rol, de modo que dos roles se
-pueden trabajar en paralelo. El formulario de privilegios de esa pestaña es el
-mismo que el botón **Privileges** abre como diálogo.
+**El panel es el rol elegido.** Sus botones se agrupan por aquello de lo que
+tratan: acceso (abrir sus privilegios, conceder o revocar, copiar sus
+privilegios a otro rol), inicio de sesión (poner contraseña, bloquear) y el
+propio rol (límites y tiempos límite, `search_path`, crear un rol como él,
+exportar su DDL, eliminar). El comentario se cambia en el sitio.
 
-**Privileges** con varios roles seleccionados muestra los privilegios actuales
-del primero y escribe el mismo conjunto GRANT / REVOKE en cada rol
-seleccionado; el aviso de arriba los nombra. No existe el estado actual
-compartido de cinco roles - lo compartido es el cambio - así que la base que se
-muestra es la de un rol y el diálogo dice cuál.
+**Los atributos** son casillas. Marcar una todavía no cambia nada: el panel
+muestra el `ALTER ROLE` que se ejecutaría, con **Guardar…** y **Restablecer**,
+y la fila queda marcada con un cambio sin guardar. Solo se envía la
+diferencia. Un rol de grupo recibe `LOGIN` del mismo modo, y un login tiene
+**Bloquear (NOLOGIN)** para el sentido contrario, que pone `NOLOGIN` tras una
+confirmación.
 
-Los roles de grupo tienen su propia columna **`can_login`**. Un rol de grupo es
-`NOLOGIN` por definición, así que la columna empieza siempre en false - está ahí
-para que puedas convertirlo más tarde en rol de login sin salir de la aplicación.
-Los usuarios con login tienen un botón **Bloquear** para el sentido contrario,
-que pone `NOLOGIN` tras confirmar.
+**Miembro de** lista cada pertenencia con cómo se aplica y quién la concedió,
+y una cruz que la revoca. **Conceder un rol…** y **Añadir un miembro…** abren
+un pequeño formulario: el rol y las tres opciones de la pertenencia (una,
+ADMIN, antes de PostgreSQL 16). La sentencia se muestra antes de ejecutarse.
+
+**Marca varios roles** y aparece una barra de acciones sobre la lista:
+**Conceder / revocar…** muestra los privilegios actuales del primer rol y
+escribe el mismo conjunto de GRANT / REVOKE en cada rol marcado, **Bloquear
+(NOLOGIN)** bloquea cada uno, **Establecer un atributo…** ejecuta un
+`ALTER ROLE` por rol, y **Eliminar…** los recorre uno a uno, cada uno con su
+propia comprobación de lo que el rol posee.
+
+La pestaña **Pertenencias** da la vuelta a la lista: una fila por rol
+concedido, con sus miembros y con quién acaba teniéndolo: los logins que lo
+usan por sí mismos y, aparte, los que llegan a él solo tras `SET ROLE`. Un rol
+de superusuario con alguien detrás está en rojo. La pestaña **Hallazgos**
+agrupa los hallazgos por tipo, los graves primero, cada uno con los roles a
+los que afecta.
+
+#### Un rol: de dónde viene cada derecho
+
+`Auditoría de permisos del rol` responde qué puede hacer un rol y por qué.
+Cuatro fichas lo resumen, y debajo hay un mapa con las mismas cuatro franjas:
+
+| franja | qué contiene |
+|---|---|
+| **Siempre** | los atributos propios del rol, lo que posee, lo que se le concedió directamente, lo que llega mediante cada rol cuyos derechos usa por sí mismo, los roles integrados entre ellos, y lo que tiene `PUBLIC` |
+| **Solo tras SET ROLE** | cada rol al que puede cambiar y lo que eso daría: SUPERUSER, BYPASSRLS, propiedad, concesiones |
+| **No puede usar** | pertenencias que son solo ADMIN |
+| **Puede ceder** | roles que puede conceder a otros, CREATEROLE, y privilegios que tiene `WITH GRANT OPTION` |
+
+Un privilegio se colorea según su origen: concedido directamente, mediante un
+rol o mediante `PUBLIC`. Los atributos nunca se heredan: un miembro de un rol
+de superusuario no es superusuario hasta que ejecuta `SET ROLE`, y el mapa
+dice exactamente eso.
+
+Las pestañas contienen el detalle. **Objetos** es una matriz, una fila por
+objeto y una columna por privilegio, con una marca de dónde viene el
+privilegio: D directamente, R mediante un rol, P mediante `PUBLIC`, O porque
+el rol posee el objeto, S solo tras `SET ROLE` (se muestra cuando lo pides).
+Un clic en una marca lista cada origen de ese privilegio con su **Revocar**.
+**Todas las concesiones, en lista** tiene una fila por objeto y origen; marca
+filas para revocar varias, con una pregunta por cada una. **Pertenencias**,
+**En propiedad** y **Privilegios por defecto y RLS** contienen lo que dice su
+nombre.
+
+Lo que un rol tiene sobre un objeto que posee se muestra como propiedad, no
+como concesión: nadie se lo concedió, y un propietario puede devolvérselo a sí
+mismo.
+
+Los botones bajo el nombre del rol son los de la pantalla de roles: conceder o
+revocar, contraseña, límites y tiempos límite, `search_path`, copiar
+privilegios, crear como él, exportar GRANTs, exportar DDL, bloquear, eliminar.
+
+#### Propiedad de los objetos
+
+`Propiedad de los objetos` parte de los propietarios: lo que cada uno posee en
+esta base de datos, lo que posee fuera de ella (una base de datos, un
+tablespace, objetos grandes, objetos en otras bases de datos), y una insignia
+para los hallazgos. El panel del propietario elegido lista sus objetos, dice
+quién puede actuar como ese propietario (los logins que usan sus derechos por
+sí mismos, y los que están a un `SET ROLE` de distancia) y muestra los
+privilegios por defecto que ha definido.
+
+La pestaña **Objetos** es cada objeto en una sola tabla, filtrada por tipo,
+por propietario o a aquellos cuyo propietario difiere del de su esquema. Marca
+objetos, elige el nuevo propietario, y **Revisar el cambio…** pregunta primero
+al servidor qué haría el cambio:
+
+- las sentencias que se ejecutarán;
+- lo que el servidor rechazaría, con el motivo, dejado fuera de la ejecución:
+  un objeto que el login conectado no posee, un nuevo propietario al que no
+  puede dar objetos, la secuencia de una columna (sigue a su tabla);
+- qué cambia para otras personas: una vista lee sus tablas con los derechos de
+  su propietario, así que un nuevo propietario que no puede leerlas deja una
+  vista de la que nadie puede leer; una partición y su tabla padre con
+  propietarios distintos; quién refresca una vista materializada desde ahora.
+
+Nada se ejecuta hasta **Ejecutar**, y después cada fila dice cómo terminó.
+
+**Mover todo a…** es para un rol que se va: un `REASSIGN OWNED` por base de
+datos, cada uno con su casilla, porque la sentencia solo alcanza la base de
+datos en la que se ejecuta (y las bases de datos y tablespaces que el rol
+posee). La lista de lo que se movió se guarda con el registro de auditoría, ya
+que después esos objetos no se distinguen de lo que el nuevo propietario ya
+tenía. El rol con el que se inicializó el clúster y los roles integrados no se
+pueden reasignar, y el botón lo dice. **Comprobar antes de borrar…** abre la
+misma comprobación que usa **Eliminar…**.
+
+Las políticas de seguridad de fila tienen su propia pestaña cuando la base de
+datos tiene alguna.
+
+#### Crear un rol
+
+**Crear rol / usuario…** abre un formulario junto al cual está todo el tiempo
+lo que va a crear, en palabras y como SQL.
+
+Empieza por un tipo: **Persona** y **Aplicación** inician sesión, un **Rol de
+grupo** no y no tiene contraseña, y **Como un rol existente…** pregunta cuál y
+rellena el formulario a partir de él (atributos, pertenencias con sus
+opciones, límites, `search_path`), con una casilla para copiar después sus
+concesiones.
+
+Una contraseña se genera antes de pulsar **Crear rol** y se envía al servidor
+ya cifrada con hash, así que nunca está en un log del servidor; la casilla que
+desactiva el hash existe para servidores que exigen texto. Cada rol bajo
+**Miembro de rol(es)** muestra tres interruptores una vez marcado. Sin
+tocarlos decide PostgreSQL (sin ADMIN, INHERIT según el atributo del rol, SET
+permitido) y la sentencia es un `GRANT` simple. Lo que el login conectado no
+puede dar, como SUPERUSER sin serlo o un rol sobre el que no tiene ADMIN,
+aparece atenuado con el motivo.
+
+El resumen dice lo que un `CREATE ROLE` no dice: qué pertenencias usa el rol
+por sí mismo y cuáles solo tras `SET ROLE`, con un aviso junto a SUPERUSER,
+BYPASSRLS, NOINHERIT y una contraseña enviada como texto.
+
+Tras crear, el formulario se queda en lo que se creó. Una contraseña generada
+se muestra solo esta vez, porque solo se guarda su hash, y debajo están
+**Conceder privilegios…**, **Abrir el rol** y **Crear otro**.
 
 #### Límites y tiempos límite de un rol
 
@@ -2017,8 +2152,8 @@ Cada casilla de este diálogo y de Crear rol se explica al pasar por encima.
 
 #### El editor de privilegios
 
-Se abre desde el menú contextual de un rol o desde `Privilegios` en el editor de
-roles. Se aplica a un rol y un esquema a la vez; el selector de esquema está
+Se abre desde el menú contextual de un rol o desde **Conceder / revocar…** en la
+pantalla de roles. Se aplica a un rol y un esquema a la vez; el selector de esquema está
 arriba.
 
 Las casillas muestran **lo que el rol ya tiene**, y tienen tres estados en lugar
@@ -4518,10 +4653,10 @@ Reparar el original no la elimina: vuelva a ejecutar la comprobación después y
 corrija también esa.
 
 ### La ventana no aparece (Linux)
-DBApguin abre un diálogo con órdenes de instalación por distribución cuando falta WebKit2GTK. Elige la pestaña de tu distribución, pulsa «Copiar comando», pégalo en un terminal y vuelve a lanzar el AppImage. El diálogo nunca recurre a un navegador: DBApguin funciona solo como aplicación independiente.
+La ventana la dibuja el WebKitGTK 4.1 del sistema. Donde falta, el AppImage lo dice al arrancar, en un mensaje que nombra el paquete que hay que instalar en Debian y Ubuntu, Fedora, Arch y openSUSE; instálalo y vuelve a lanzar el AppImage. El paquete para Debian y Ubuntu trae WebKitGTK consigo. DBApguin nunca recurre a un navegador web.
 
 ### La ventana no aparece (Windows)
-DBApguin abre un diálogo con tres vías de instalación de Microsoft Edge WebView2 Runtime: el bootstrapper incluido en la carpeta de la aplicación, el instalador en línea y las indicaciones para despliegue en empresa (GPO/SCCM/Intune).
+La ventana la dibuja Microsoft Edge WebView2, que Windows 10 (1809 y posteriores) y Windows 11 incluyen. En un PC sin él la ventana se queda en blanco: instala WebView2 Runtime de Microsoft y vuelve a iniciar DBApguin. El instalador lo comprueba y lo dice antes de instalar.
 
 ### La ventana se cuelga al cerrar (Windows)
 Debería estar resuelto desde la compilación de junio de 2026. La aplicación se cierra a la fuerza 2 segundos después de pulsar la X. Si aún se cuelga, adjunta el contenido de `<DBCHECKS_HOME>\dbchecks_error.log` al informe de fallo.
@@ -4604,9 +4739,9 @@ aplicación: el archivo que muestra es el archivo con el que se compiló.
   todo es local, no hay telemetría, y las únicas conexiones de red son a tus bases
   de datos y a `127.0.0.1`.
 - **Avisos de terceros** - cada componente de código abierto que enlaza la
-  compilación, con su licencia. Se genera desde la propia compilación
-  (`tools/legal/gen_third_party.py`) en vez de mantenerse a mano, así que no puede
-  describir un conjunto de dependencias que ya no existe.
+  compilación, con su licencia. Se genera desde la propia compilación en vez de
+  mantenerse a mano, así que no puede describir un conjunto de dependencias que
+  ya no existe.
 
 Los documentos legales están escritos en inglés y el inglés prevalece. Las
 traducciones de la interfaz no se extienden a ellos, y es a propósito: un contrato

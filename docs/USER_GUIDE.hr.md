@@ -1,6 +1,6 @@
 # DBApguin - korisničke upute
 
-**Za DBApguin 1.0.10**
+**Za DBApguin 1.0.11**
 
 *Ove su upute prevedene s engleskog uz pomoć AI-a. Ako je nešto nejasno ili se razlikuje, mjerodavan je engleski izvornik (Pomoć → Korisničke upute, uz engleski jezik sučelja).*
 
@@ -12,35 +12,49 @@ Otvorite ih kad god želite iz **Pomoć → Korisničke upute**.
 
 ## 1. Instalacija
 
+DBApguin se objavljuje za Linux, Windows i macOS. Uz svako izdanje ide popis kontrolnih suma:
+`sha256sum -c SHA256SUMS`, pokrenut u mapi s preuzetim datotekama, kaže jesu li stigle cijele.
+
 ### Linux
 
-1. Preuzmite `DBApguin-<verzija>-x86_64.AppImage`.
-2. Učinite ga izvršnim: `chmod +x DBApguin-*.AppImage`
-3. Dvoklik ili pokretanje iz terminala.
+**AppImage** - jedna datoteka, ništa se ne instalira:
 
-AppImage je samodostatan (~27 MB) i sprema podatke u `~/.local/share/DBApguin/`.
+1. Učinite je izvršnom: `chmod +x DBApguin-x86_64.AppImage`
+2. Dvoklik ili pokretanje iz terminala.
 
-Ako se ugrađeni prozor ne pojavi, AppImage prikaže dijalog s uputama za instalaciju za svaki veći package manager (apt, dnf, pacman, zypper, apk, emerge). Dijalog sam odabere karticu koja odgovara vašoj distribuciji i nudi gumb "Kopiraj naredbu". Za Debian/Ubuntu naredba je:
+**Paket za Debian i Ubuntu** - sa stavkom u izborniku aplikacija:
 
 ```
-sudo apt-get install python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-webkit2-4.1
+sudo apt install ./dbapguin_<verzija>_amd64.deb
 ```
 
-DBApguin je samostalna desktop aplikacija: ako WebKit2GTK nije dostupan, NEĆE tiho otvoriti karticu u vašem web pregledniku. Instalirajte paket pa ponovno pokrenite AppImage.
+Pokreće se iz izbornika ili naredbom `dbapguin`; `sudo apt remove dbapguin` ga uklanja.
+
+Oba spremaju veze i postavke u `~/.local/share/DBApguin/`.
+
+Prozor crta sistemski WebKitGTK 4.1. Paket ga povlači sam. AppImage ga ne nosi: gdje ga nema, DBApguin to kaže pri pokretanju i navede paket koji treba instalirati, za Debian i Ubuntu `sudo apt install libwebkit2gtk-4.1-0`. AppImage treba i FUSE 2 (`sudo apt install libfuse2` na Ubuntuu 22.04 i novijem). DBApguin je desktop aplikacija: nikad se umjesto toga ne otvara u web pregledniku.
 
 ### Windows
 
-1. Raspakirajte DBApguin zip bilo gdje (Desktop, `C:\Tools\` i slično).
-2. Otvorite mapu.
-3. Dvoklik na `DBApguin.exe`.
+**Instalacijski program** (`DBApguin-<verzija>-setup.exe`): pokrenite ga. Zadano instalira za prijavljenog korisnika, bez administratorskih prava; dodaje DBApguin u izbornik Start, a pokrenut preko starije verzije zamjenjuje je. Windows ga uklanja kao svaki drugi program (Postavke, Aplikacije).
 
-Prvo pokretanje može prikazati SmartScreen ("Windows protected your PC"). Kliknite "More info" pa "Run anyway". DBApguin još nije potpisan certifikatom za Windows.
+**Prijenosna verzija** (`DBApguin-windows-x86_64.zip`): raspakirajte je bilo gdje (radna površina, `C:\Tools\`), otvorite mapu i dvoklik na `DBApguin.exe`. Ništa se ne instalira; za uklanjanje obrišite mapu.
 
-Ako nedostaje Microsoft Edge WebView2 Runtime, aplikacija otvara dijalog s tri načina instalacije: (1) pokretanje priloženog `MicrosoftEdgeWebView2Setup.exe` iz mape aplikacije, (2) preuzimanje online bootstrappera s `developer.microsoft.com/microsoft-edge/webview2/`, ili (3) postavljanje samostalnog instalera kroz GPO / SCCM / Intune u upravljanim okruženjima. Svaki blok ima gumb "Kopiraj" za putanje i poveznice.
+Obje spremaju veze i postavke u `%APPDATA%\DBApguin`, a ne u mapu programa: nadogradnja, deinstalacija ili druga kopija ih ne diraju.
 
-Aplikacija se ne instalira u sustav; radi iz svoje mape. Za uklanjanje obrišite mapu.
+Nijedna nije potpisana certifikatom, pa prvo pokretanje može prikazati SmartScreen ("Windows protected your PC"): kliknite "More info" pa "Run anyway".
 
-Dijalog za postavljanje čita jezik iz vaših DBApguin postavki (`app_prefs.json` -> `language`); pri prvom pokretanju slijedi jezik sustava (hrvatski za `hr_*`, inače engleski).
+Prozor crta Microsoft Edge WebView2, dio Windowsa 10 (1809 i noviji) i Windowsa 11. Na računalu bez njega instalacijski program to kaže prije instalacije; runtime se besplatno preuzima od Microsofta.
+
+### macOS
+
+Za Apple Silicon (M1 i noviji): otvorite `DBApguin-<verzija>-macOS-arm64.dmg` i kopirajte DBApguin u Applications. Aplikacija nema Developer ID potpis i nije notarizirana, pa macOS-u prvi put treba reći da je otvori: System Settings, Privacy & Security, "Open Anyway" (na starijem macOS-u: desni klik na aplikaciju, Open). Ako macOS kaže da je aplikacija "damaged and can't be opened", jednom u Terminalu pokrenite: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
+
+Veze i postavke su u `~/Library/Application Support/DBApguin`.
+
+### PostgreSQL-ovi vlastiti programi {#postgresql-client-programs}
+
+Sigurnosna kopija, vraćanje i "Otvori psql (terminal)" pokreću pg_dump, pg_restore i psql. DBApguin ih ne nosi sa sobom: koristi one instalirane na računalu i bira kopiju koja odgovara poslužitelju. Na Linuxu su to paket s PostgreSQL klijentom vaše distribucije; na macOS-u Postgres.app ili Homebrewova formula postgresql; na Windowsu dolaze s PostgreSQL-om, gdje je u njegovoj instalaciji dovoljno označiti "Command Line Tools". Gdje ih DBApguin ne pronađe sam, upišite njihovu putanju u Postavkama, pod Vanjski alati. Sve ostalo radi i bez njih, a ta tri kažu što nedostaje.
 
 ## 1.4 Podržane verzije PostgreSQL-a
 
@@ -569,7 +583,7 @@ riješiti samo pregradnjom svih indeksa na njegovoj tablici.
 
 **db-roles-list**: popis rola i članstava plus sigurnosni pregled: superuser + prijava, BYPASSRLS bez superusera, CREATEROLE na PG <16, prijava bez ograničenja veza i bez VALID UNTIL, istekle role s prijavom, MD5 hashevi lozinki, REPLICATION + LOGIN, PUBLIC ima CONNECT na bazama, PUBLIC ima CREATE na shemama, SECURITY DEFINER rutine u vlasništvu superusera s pravom izvođenja za PUBLIC.
 
-**db-role-perms** (odabir ciljne role): 19 odjeljaka (pregled, članstva, ovlasti na bazi/shemi/tablici/stupcu/sekvenci/funkciji/tipu/fdw/poslužitelju/jeziku, zadane ovlasti, RLS) sa stupcem tumačenja po retku ("preko PUBLIC", "WITH GRANT OPTION", "nema USAGE na shemi X - dodjela je bez učinka" i slično) te strukturom nalaza kroz sve odjeljke (stvarni superuser preko lanca, nasljeđivanje BYPASSRLS / CREATEROLE / REPLICATION, dodjele na tablici bez USAGE na shemi i slično).
+**db-role-perms** (odabir ciljne role): 19 odjeljaka (pregled, članstva, ovlasti na bazi/shemi/tablici/stupcu/sekvenci/funkciji/tipu/fdw/poslužitelju/jeziku, zadane ovlasti, RLS) sa stupcem tumačenja po retku ("preko PUBLIC", "WITH GRANT OPTION", "nema USAGE na shemi X - dodjela je bez učinka" i slično) te strukturom nalaza kroz sve odjeljke (može postati superuser jednim SET ROLE, BYPASSRLS / CREATEROLE / CREATEDB nakon SET ROLE, prava vlasnika kroz rolu, što daje ugrađena rola, dodjele na tablici bez USAGE na shemi i slično). Atributi se nikad ne nazivaju naslijeđenima: daje ih SET ROLE..
 
 **db-ownership** (odabir opsega): popisi za sheme / tablice / sekvence / funkcije / tipove / FDW-ove / jezike / publikacije / pretplate te nalazi (objekti aplikacije u vlasništvu superusera, SECURITY DEFINER rutine u vlasništvu superusera, viseći OID-ovi vlasnika nakon DROP ROLE bez REASSIGN, shema public s vlasnikom koji nije superuser, sheme s tri ili više različitih vlasnika objekata).
 
@@ -1799,47 +1813,159 @@ spremanja, reload nakon toga i prijava grešaka u parsiranju rade jednako.
 
 ### 5.7 Role, korisnici i ovlasti {#roles-users-and-privileges}
 
-#### Uređivač rola
+#### Role i korisnici na jednom ekranu
 
-`Pregled rola i korisnika` popisuje korisnike s prijavom i grupne role u dvije
-uredive tablice. Svaki logički atribut je padajući izbornik true/false;
-`conn_limit` i `valid_until` su tekstualna polja.
+`Pregled rola i korisnika` jedan je popis svih rola, logina i grupnih rola
+zajedno, s panelom pokraj njega za rolu koju odabereš. Redak na prvi pogled
+kaže ono što je važno: može li se rola prijaviti i kako joj je spremljena
+lozinka, koje atribute ima sama, kojih je rola članica, koliko ima članova te
+značku kad se neki nalaz odnosi na nju.
 
-`auth_method` kaže kako je spremljena lozinka svakog korisnika: SCRAM-SHA-256,
-MD5 ili nikako. PostgreSQL to dopušta čitati samo superuseru. Na Amazon RDS-u i
-Aurori, gdje nijedan vaš korisnik to nije, pregled je čita kroz vlastitu
-ekstenziju usluge `rds_tools`, pa se MD5 lozinka i tamo označi kao na svakom
-drugom serveru. Ako ekstenzije još nema u bazi, napomena iznad tablice to kaže i
-daje naredbu (`CREATE EXTENSION rds_tools;`). Na usluzi koja ne nudi ništa
-takvo, i za rolu koja na vašem serveru nije superuser, stupac kaže zašto je
-prazan; sve ostalo o rolama prikazano je u oba slučaja.
+Članstvo je nacrtano kao ono što daje. Obična oznaka je rola čija prava član
+koristi sam od sebe. Crtkana oznaka s natpisom `SET ROLE` ne daje ništa dok
+član ne prijeđe u tu rolu. Točkasta s natpisom `samo ADMIN` ne može se
+koristiti uopće, samo dodijeliti dalje. Kad članstvo vodi nekamo ozbiljno,
+redak to kaže riječima: jedan `SET ROLE` do superusera ili prava vlasnika
+kroz rolu.
 
-**Prvo odaberite rolu, onda radnju.** Klik na red odabire tu rolu, a isto radi
-i kvačica; ctrl-klik i kvačice odabiru više njih. Jedan red gumba stoji uz
-*+ Create role / user* i radi nad onim što je odabrano - skriven je dok ništa
-nije odabrano. Kad je odabrano više rola, ostaju aktivne radnje koje imaju
-smisla nad skupom (**Privileges**, **Lock**, **Drop**, **Save**), a one koje
-mijenjaju postavke pojedine role zasive i kažu zašto.
+**Prikaži** sužava popis na logine ili na grupne role; ugrađene `pg_` role
+ostaju izvan popisa dok im se ne označi kućica. **Vrijedi pogledati** ima jednu
+oznaku po vrsti nalaza, s brojem rola na koje se odnosi: klik filtrira popis
+na te role i u jednom retku kaže zašto je to važno, a isti klik miče filtar.
+Pretraga nalazi rolu po imenu, komentaru ili roli čija je članica.
 
-**Save** šalje samo razliku, pa rola koju ste pogledali i ostavili na miru ne
-ispaljuje ništa. Kad je odabrano više njih, izdaje po jedan `ALTER ROLE` za
-svaku koju ste zaista promijenili, a prije toga ih popiše u potvrdi.
+Stupac prijave kaže kako je spremljena lozinka svakog logina: SCRAM-SHA-256,
+MD5 ili nikako. PostgreSQL to dopušta čitati samo superuseru. Na Amazon RDS-u
+i Aurori, gdje nijedan tvoj login to nije, pregled to čita kroz ekstenziju
+samog servisa `rds_tools`, pa se MD5 lozinka i ondje označava kao na svakom
+drugom poslužitelju. Gdje ekstenzije još nema u bazi, napomena ispod filtara
+to kaže i daje naredbu (`CREATE EXTENSION rds_tools;`). Na servisu koji ne
+nudi ništa slično, i za rolu koja nije superuser na tvom vlastitom
+poslužitelju, napomena kaže zašto je stupac prazan; sve ostalo o rolama
+ispisuje se u oba slučaja.
 
-**Edit** otvara tu rolu u vlastitom tabu - atributi, privilegije i članstva na
-jednom mjestu, jedan tab po roli, pa se dvije role mogu uređivati jedna uz
-drugu. Obrazac za privilegije u tom tabu isti je obrazac koji gumb
-**Privileges** otvara kao dijalog.
+**Panel je odabrana rola.** Gumbi su grupirani po tome na što se odnose:
+pristup (otvori ovlasti, dodijeli ili opozovi, kopiraj ovlasti na drugu rolu),
+prijava (postavi lozinku, zaključaj) i sama rola (ograničenja i timeouti,
+`search_path`, stvori rolu poput nje, izvezi DDL, obriši). Komentar se mijenja
+na mjestu.
 
-**Privileges** s više odabranih rola prikazuje trenutne privilegije prve role i
-upisuje isti GRANT / REVOKE set na svaku odabranu; natpis na vrhu ih imenuje.
-Ne postoji zajedničko trenutno stanje pet rola - zajednička je promjena - pa je
-prikazana podloga jedne role i dijalog kaže koje.
+**Atributi** su kvačice. Označavanje još ništa ne mijenja: panel pokaže
+`ALTER ROLE` koji bi se izvršio, uz **Spremi…** i **Poništi**, a redak dobije
+oznaku nespremljene promjene. Šalje se samo razlika. Grupna rola na isti način
+dobiva `LOGIN`, a login za suprotan smjer ima **Zaključaj (NOLOGIN)**, što uz potvrdu
+postavlja `NOLOGIN`.
 
-Grupne role imaju vlastiti stupac **`can_login`**. Grupna rola je po definiciji
-`NOLOGIN`, pa stupac uvijek počinje kao false - tu je da grupnu rolu kasnije
-možete pretvoriti u rolu s prijavom bez izlaska iz aplikacije. Korisnici s
-prijavom imaju gumb **Zaključaj** za suprotan smjer, koji uz potvrdu postavlja
-`NOLOGIN`.
+**Član role** ispisuje svako članstvo s time kako se primjenjuje i tko ga
+je dodijelio te križić koji ga opoziva. **Dodijeli rolu…** i **Dodaj člana…**
+otvaraju mali obrazac: rolu i tri opcije članstva (jednu, ADMIN, prije
+PostgreSQL 16). Naredba se prikaže prije nego što se izvrši.
+
+**Označi nekoliko rola** i iznad popisa se pojavi jedna traka s radnjama:
+**Dodijeli / opozovi…** pokaže trenutne ovlasti prve role i isti skup GRANT /
+REVOKE upiše svakoj označenoj roli, **Zaključaj (NOLOGIN)** zaključa svaku, **Postavi
+atribut…** izvrši po jedan `ALTER ROLE` za svaku, a **Obriši…** ide kroz njih
+jednu po jednu, svaku s vlastitom provjerom onoga što rola posjeduje.
+
+Kartica **Članstva** okreće popis: jedan redak po dodijeljenoj roli, s
+njezinim članovima i s onima koji je na kraju imaju: loginima koji je koriste
+sami od sebe i, odvojeno, onima koji do nje dolaze tek nakon `SET ROLE`.
+Superuser rola iza koje netko stoji je crvena. Kartica **Nalazi** grupira
+nalaze po vrsti, ozbiljne prve, svaki s rolama na koje se odnosi.
+
+#### Jedna rola: odakle dolazi svako pravo
+
+`Revizija ovlaštenja role` odgovara na to što jedna rola može i zašto. Sažimaju
+je četiri pločice, a ispod njih je mapa s ista četiri pojasa:
+
+| pojas | što je u njemu |
+|---|---|
+| **Uvijek** | vlastiti atributi role, ono što posjeduje, ono što joj je dodijeljeno izravno, ono što dolazi kroz svaku rolu čija prava koristi sama od sebe, ugrađene role među njima i ono što ima `PUBLIC` |
+| **Tek nakon SET ROLE** | svaka rola u koju smije prijeći i što bi time dobila: SUPERUSER, BYPASSRLS, vlasništvo, dodjele |
+| **Ne može koristiti** | članstva koja su samo ADMIN |
+| **Može dijeliti dalje** | role koje smije dodijeliti drugima, CREATEROLE i ovlasti koje drži `WITH GRANT OPTION` |
+
+Ovlast je obojena prema izvoru: dodijeljena izravno, kroz rolu ili kroz
+`PUBLIC`. Atributi se nikad ne nasljeđuju: članica superuser role nije
+superuser dok ne izvrši `SET ROLE`, i mapa kaže upravo to.
+
+Detalji su u karticama. **Objekti** su matrica, jedan redak po objektu i
+jedan stupac po ovlasti, s oznakom odakle ovlast dolazi: D izravno, R kroz
+rolu, P kroz `PUBLIC`, O zato što rola posjeduje objekt, S tek nakon
+`SET ROLE` (prikazuje se kad to zatražiš). Klik na oznaku ispisuje svaki izvor
+te ovlasti s njegovim **Opozovi**. **Sve dodjele, kao popis** ima jedan redak
+po objektu i izvoru; označi retke da opozoveš nekoliko, s jednim pitanjem za
+svaki. **Članstva**, **U vlasništvu** i **Zadane ovlasti i RLS** sadrže ono
+što im ime kaže.
+
+Ono što rola drži na objektu koji posjeduje prikazano je kao vlasništvo, a ne
+kao dodjela: nitko joj to nije dodijelio, i vlasnik si to može vratiti sam.
+
+Gumbi ispod imena role isti su kao na ekranu rola: dodijeli ili opozovi,
+lozinka, ograničenja i timeouti, `search_path`, kopiraj ovlasti, stvori poput
+nje, izvezi GRANT naredbe, izvezi DDL, zaključaj, obriši.
+
+#### Vlasništvo nad objektima
+
+`Vlasništvo nad objektima` kreće od vlasnika: što svaki posjeduje u ovoj bazi, što
+posjeduje izvan nje (bazu, tablespace, velike objekte, objekte u drugim
+bazama) i značku za nalaze. Panel odabranog vlasnika ispisuje njegove objekte,
+kaže tko može djelovati kao taj vlasnik (logini koji njegova prava koriste
+sami od sebe i oni koji su jedan `SET ROLE` daleko) i pokazuje zadane ovlasti
+koje je postavio.
+
+Kartica **Objekti** je svaki objekt u jednoj tablici, filtriran po vrsti, po
+vlasniku ili na one čiji se vlasnik razlikuje od vlasnika sheme. Označi
+objekte, odaberi novog vlasnika, a **Pregledaj promjenu…** prvo pita
+poslužitelj što bi promjena učinila:
+
+- naredbe koje će se izvršiti;
+- ono što bi poslužitelj odbio, s razlogom, izostavljeno iz izvršavanja:
+  objekt koji prijavljeni login ne posjeduje, novi vlasnik kojem ne smije
+  davati objekte, sekvenca stupca (ona prati svoju tablicu);
+- što se mijenja za druge ljude: view čita svoje tablice s pravima svog
+  vlasnika, pa novi vlasnik koji ih ne smije čitati ostavlja view iz kojeg
+  nitko ne može čitati; particija i njezin roditelj s različitim vlasnicima;
+  tko od sada osvježava materijalizirani view.
+
+Ništa se ne izvršava do **Izvrši**, a zatim svaki redak kaže kako je završio.
+
+**Premjesti sve na…** je za rolu koja odlazi: jedan `REASSIGN OWNED` po bazi,
+svaki sa svojom kvačicom, jer naredba dohvaća samo bazu u kojoj se izvršava
+(te baze i tablespaceove koje rola posjeduje). Popis onoga što je premješteno
+čuva se uz zapis u audit logu, jer se ti objekti poslije ne mogu razlikovati
+od onoga što je novi vlasnik već imao. Rola kojom je klaster inicijaliziran i
+ugrađene role ne mogu se premjestiti, i gumb to kaže. **Provjeri prije
+brisanja…** otvara istu provjeru koju koristi **Obriši…**.
+
+Politike zaštite po retku imaju svoju karticu kad ih baza ima.
+
+#### Stvaranje role
+
+**Nova rola / korisnik…** otvara obrazac uz koji stalno stoji ono što će
+stvoriti, riječima i kao SQL.
+
+Kreni od vrste: **Osoba** i **Aplikacija** se prijavljuju, **Grupna rola** ne
+i nema lozinku, a **Kao postojeća rola…** pita koja je to rola i popuni
+obrazac iz nje (atributi, članstva s opcijama, ograničenja, `search_path`), s
+kvačicom za naknadno kopiranje njezinih dodjela.
+
+Lozinka se generira prije nego što pritisneš **Stvori rolu** i poslužitelju se šalje
+već hashirana, pa je nikad nema u logu poslužitelja; kvačica koja isključuje
+hashiranje postoji za poslužitelje koji traže tekst. Svaka rola pod **Član role/a**
+nakon označavanja pokaže tri prekidača. Ako ih ne diraš, odlučuje
+PostgreSQL (bez ADMIN, INHERIT prema atributu same role, SET dopušten) i
+naredba je običan `GRANT`. Ono što prijavljeni login ne može dati, primjerice
+SUPERUSER ako to sam nije ili rola nad kojom nema ADMIN, zasivljeno je uz
+razlog.
+
+Sažetak kaže ono što `CREATE ROLE` ne kaže: koja članstva rola koristi sama
+od sebe, a koja tek nakon `SET ROLE`, s upozorenjem uz SUPERUSER, BYPASSRLS,
+NOINHERIT i lozinku poslanu kao tekst.
+
+Nakon stvaranja obrazac ostaje na onome što je stvoreno. Generirana lozinka
+prikazuje se samo taj put, jer se čuva samo njezin hash, a ispod nje su
+**Dodijeli ovlasti…**, **Otvori rolu** i **Stvori još jednu**.
 
 #### Ograničenja i timeouti za jednu rolu
 
@@ -1921,7 +2047,7 @@ Svaka kućica u ovom dijalogu i u Stvori rolu objašnjava se na hover.
 
 #### Uređivač ovlasti
 
-Otvara se iz menija desnog klika na rolu ili preko `Ovlasti` u uređivaču rola.
+Otvara se iz menija desnog klika na rolu ili preko **Dodijeli / opozovi…** na ekranu rola.
 Odnosi se na jednu rolu i jednu shemu odjednom; birač sheme je na vrhu.
 
 Kvačice prikazuju **što rola već ima**, i imaju tri stanja umjesto dva, jer
@@ -4356,10 +4482,10 @@ izgrađenu kopiju sa sufiksom `_ccnew`, koja je zaseban objekt od izvornog.
 Popravak izvornog ne uklanja ju - pokrenite provjeru ponovno i popravite i nju.
 
 ### Prozor se ne pojavljuje (Linux)
-DBApguin otvara dijalog s naredbama za instalaciju po distribuciji kad nedostaje WebKit2GTK. Odaberite karticu svoje distribucije, kliknite "Kopiraj naredbu", zalijepite u terminal pa ponovno pokrenite AppImage. Dijalog nikad ne pribjegava web pregledniku - DBApguin radi isključivo samostalno.
+Prozor crta sistemski WebKitGTK 4.1. Gdje ga nema, AppImage to kaže pri pokretanju, porukom koja navodi paket koji treba instalirati na Debianu i Ubuntuu, Fedori, Archu i openSUSE-u; instalirajte ga i ponovno pokrenite AppImage. Paket za Debian i Ubuntu donosi WebKitGTK sa sobom. DBApguin se nikad ne otvara u web pregledniku umjesto toga.
 
 ### Prozor se ne pojavljuje (Windows)
-DBApguin otvara dijalog s tri načina instalacije Microsoft Edge WebView2 Runtimea: priloženi bootstrapper iz mape aplikacije, online instaler i upute za postavljanje u poduzeću (GPO/SCCM/Intune).
+Prozor crta Microsoft Edge WebView2, koji Windows 10 (1809 i noviji) i Windows 11 već imaju. Na računalu bez njega prozor ostaje prazan: instalirajte WebView2 Runtime od Microsofta i ponovno pokrenite DBApguin. Instalacijski program ga traži i kaže da ga nema prije nego što instalira.
 
 ### Prozor se zaglavi pri zatvaranju (Windows)
 Trebalo bi biti riješeno od builda iz lipnja 2026. Aplikacija se prisilno gasi 2 sekunde nakon klika na X. Ako se i dalje zaglavljuje, priložite sadržaj `<DBCHECKS_HOME>\dbchecks_error.log` uz prijavu greške.
@@ -4438,9 +4564,8 @@ datoteka koju aplikacija prikazuje je datoteka s kojom je izgrađena.
   verzija: sve je lokalno, nema telemetrije, a jedine mrežne veze su prema vašim
   bazama i prema `127.0.0.1`.
 - **Napomene o trećim stranama** - svaka open-source komponenta koju build
-  povezuje, s njenom licencom. Generirano iz samog builda
-  (`tools/legal/gen_third_party.py`), a ne održavano ručno, pa ne može opisivati
-  skup ovisnosti koji više ne postoji.
+  povezuje, s njenom licencom. Generirano iz samog builda, a ne održavano
+  ručno, pa ne može opisivati skup ovisnosti koji više ne postoji.
 
 Pravni dokumenti pisani su na engleskom i engleski je mjerodavan. Prijevodi
 sučelja na njih se namjerno ne protežu: prevedeni licencni ugovor koji nije
