@@ -6223,13 +6223,13 @@ SELECT c.oid, n.nspname, c.relname FROM pg_class c
 
 ## vacuum_advice.py
 
-`stats_window` line 215
+`stats_window` line 217
 
 ```sql
 SELECT current_setting('server_version_num')::int AS v
 ```
 
-`stats_window` line 228
+`stats_window` line 230
 
 ```sql
 SELECT extract(epoch FROM (now() - w.start))::numeric(18,3) AS s,
@@ -6241,7 +6241,7 @@ SELECT extract(epoch FROM (now() - w.start))::numeric(18,3) AS s,
          WHERE d.datname = current_database()) w
 ```
 
-`horizon_holder` line 400
+`horizon_holder` line 402
 
 ```sql
 SELECT pid, usename, application_name, state, age({SESSION_XMIN_SQL}) AS age,
@@ -6252,13 +6252,13 @@ SELECT pid, usename, application_name, state, age({SESSION_XMIN_SQL}) AS age,
               ORDER BY 5 DESC NULLS LAST LIMIT 1
 ```
 
-`horizon_holder` line 413
+`horizon_holder` line 415
 
 ```sql
 SELECT gid, age(transaction) AS age FROM pg_prepared_xacts ORDER BY age(transaction) DESC LIMIT 1
 ```
 
-`horizon_holder` line 423
+`horizon_holder` line 425
 
 ```sql
 SELECT s.slot_name, s.slot_type, s.active, s.xmin IS NOT NULL AS has_xmin,
@@ -6268,7 +6268,7 @@ SELECT s.slot_name, s.slot_type, s.active, s.xmin IS NOT NULL AS has_xmin,
                ORDER BY 6 DESC LIMIT 1
 ```
 
-`horizon_holder` line 435
+`horizon_holder` line 437
 
 ```sql
 SELECT application_name, client_addr::text AS client, age(backend_xmin) AS age
@@ -6276,7 +6276,7 @@ SELECT application_name, client_addr::text AS client, age(backend_xmin) AS age
               ORDER BY age(backend_xmin) DESC LIMIT 1
 ```
 
-`lock_blockers` line 460
+`lock_blockers` line 462
 
 ```sql
 SELECT l.relation::bigint AS relid, l.mode, a.pid, a.usename, a.application_name,
@@ -6293,7 +6293,7 @@ SELECT l.relation::bigint AS relid, l.mode, a.pid, a.usename, a.application_name
  ORDER BY a.xact_start NULLS LAST
 ```
 
-`lock_blockers` line 477
+`lock_blockers` line 479
 
 ```sql
 SELECT l.relation::bigint AS relid, count(*)::int AS n
@@ -6303,38 +6303,38 @@ SELECT l.relation::bigint AS relid, count(*)::int AS n
  GROUP BY 1
 ```
 
-**prepared** - `findings` line 1134
+**prepared** - `findings` line 1159
 
 ```sql
 COMMIT PREPARED or ROLLBACK PREPARED it; its coordinator has lost track of it.
 ```
 
-`autovacuum_workers` line 1258
+`autovacuum_workers` line 1283
 
 ```sql
 SELECT count(*)::int AS v FROM pg_stat_activity WHERE backend_type = 'autovacuum worker'
 ```
 
-`autovacuum_workers` line 1259
+`autovacuum_workers` line 1284
 
 ```sql
 SELECT count(*)::int AS v FROM pg_database WHERE datallowconn
 ```
 
-`autovacuum_workers` line 1261
+`autovacuum_workers` line 1286
 
 ```sql
 SELECT (coalesce(sum(total_autovacuum_time), 0) + coalesce(sum(total_autoanalyze_time), 0))::float8
                     AS v FROM pg_stat_all_tables
 ```
 
-`autovacuum_workers` line 1268
+`autovacuum_workers` line 1293
 
 ```sql
 SELECT count(*)::int AS v FROM pg_stat_autovacuum_scores WHERE do_vacuum
 ```
 
-`cluster_io` line 1341
+`cluster_io` line 1366
 
 ```sql
 SELECT (backend_type = 'autovacuum worker') AS av,
@@ -6348,7 +6348,7 @@ SELECT (backend_type = 'autovacuum worker') AS av,
  GROUP BY 1
 ```
 
-`cluster_io` line 1354
+`cluster_io` line 1379
 
 ```sql
 SELECT (backend_type = 'autovacuum worker') AS av,
@@ -6356,19 +6356,19 @@ SELECT (backend_type = 'autovacuum worker') AS av,
   FROM pg_stat_io WHERE object = 'wal' GROUP BY 1
 ```
 
-`cluster_io` line 1359
+`cluster_io` line 1384
 
 ```sql
 SELECT current_setting('track_io_timing') = 'on' AS timing
 ```
 
-`cluster_io` line 1375
+`cluster_io` line 1400
 
 ```sql
 SELECT extract(epoch FROM (now() - %s::timestamptz))::bigint AS s
 ```
 
-`cluster_wal` line 1415
+`cluster_wal` line 1440
 
 ```sql
 SELECT wal_bytes::numeric AS b, wal_fpi::bigint AS fpi,
@@ -6376,19 +6376,19 @@ SELECT wal_bytes::numeric AS b, wal_fpi::bigint AS fpi,
                FROM pg_stat_wal
 ```
 
-`cluster_wal` line 1422
+`cluster_wal` line 1447
 
 ```sql
 SELECT num_done::bigint AS n, extract(epoch FROM (now() - coalesce(stats_reset, pg_postmaster_start_time())))::numeric(18,3) AS s FROM pg_stat_checkpointer
 ```
 
-`cluster_wal` line 1426
+`cluster_wal` line 1451
 
 ```sql
 SELECT (num_timed + num_requested)::bigint AS n, extract(epoch FROM (now() - coalesce(stats_reset, pg_postmaster_start_time())))::numeric(18,3) AS s FROM pg_stat_checkpointer
 ```
 
-`cluster_wal` line 1430
+`cluster_wal` line 1455
 
 ```sql
 SELECT (checkpoints_timed + checkpoints_req)::bigint AS n, extract(epoch FROM (now() - coalesce(stats_reset, pg_postmaster_start_time())))::numeric(18,3) AS s FROM pg_stat_bgwriter

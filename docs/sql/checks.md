@@ -4939,37 +4939,45 @@ SELECT s.schemaname AS schema,
           JOIN pg_class ic ON ic.oid = x.indexrelid WHERE x.indrelid = c.oid) AS index_pages,
        pg_total_relation_size(c.oid)::bigint AS total_bytes,
        age(c.relfrozenxid)::bigint AS xid_age,
+       -- the autovacuum options, and fillfactor: the advisor recommends
+       -- one for an update-heavy table and has to see that it is set
        (SELECT array_agg(opt) FROM unnest(
             coalesce(c.reloptions, ARRAY[]::text[])
         ) AS opt WHERE opt LIKE 'autovacuum%%' OR opt LIKE 'toast.autovacuum%%'
+                    OR opt LIKE 'fillfactor=%%'
        ) AS per_table_opts,
        c.reltoastrelid::oid AS toast_oid,
        c.oid::bigint AS relid
 FROM pg_stat_user_tables s
 JOIN pg_class c ON c.oid = s.relid
+-- Not a partitioned table (listed here from 14): it holds no rows,
+-- autovacuum never works on it and it takes no autovacuum options.
+-- Its relfrozenxid is 0, which age() answers with 2,147,483,647:
+-- every one of them was flagged as a wraparound risk to fix NOW.
+WHERE c.relkind <> 'p'
 ORDER BY GREATEST(s.n_dead_tup, s.n_mod_since_analyze) DESC NULLS LAST
 LIMIT 200
 ```
 
-**alter_recommended** - `run_vacuum_check` line 556
+**alter_recommended** - `run_vacuum_check` line 584
 
 ```sql
 ALTER TABLE {fq} SET ({kv_pairs});
 ```
 
-**alter_reset** - `run_vacuum_check` line 557
+**alter_reset** - `run_vacuum_check` line 585
 
 ```sql
 ALTER TABLE {fq} RESET ({', '.join(recommended.keys())});
 ```
 
-**measure** - `run_vacuum_check` line 665
+**measure** - `run_vacuum_check` line 699
 
 ```sql
 cluster WAL (pg_stat_wal)
 ```
 
-`run_vacuum_check` line 786
+`run_vacuum_check` line 820
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",

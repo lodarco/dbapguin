@@ -10,11 +10,11 @@ Nothing here is secret: a DBA should be able to see what a tool runs on their se
 | [Checks (catalogue)](checks-catalogue.md) | 18 |
 | [Sessions and live load](sessions-and-live-load.md) | 50 |
 | [SQL editor](sql-editor.md) | 62 |
-| [Schema browser](schema-browser.md) | 353 |
+| [Schema browser](schema-browser.md) | 354 |
 | [Database tools](database-tools.md) | 558 |
 | [The rest of the app](the-rest-of-the-app.md) | 810 |
 
-**2269 statements in all.**
+**2270 statements in all.**
 
 ## Licence
 

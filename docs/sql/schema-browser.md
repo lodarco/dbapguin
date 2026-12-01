@@ -1,6 +1,6 @@
 # Schema browser
 
-[All parts](README.md) · 353 statements
+[All parts](README.md) · 354 statements
 
 ## api/schema/acl.py
 
@@ -417,7 +417,13 @@ JOIN pg_class c ON c.oid = s.relid
 WHERE s.relid = %s::regclass
 ```
 
-`api_schema_indexes` line 304
+`api_schema_indexes` line 295
+
+```sql
+SELECT relkind FROM pg_class WHERE oid = %s::regclass
+```
+
+`api_schema_indexes` line 313
 
 ```sql
 SELECT name, setting
@@ -447,7 +453,7 @@ SELECT name, setting
                 'checkpoint_timeout')
 ```
 
-`api_schema_indexes` line 458
+`api_schema_indexes` line 487
 
 ```sql
 SELECT
@@ -475,25 +481,25 @@ WHERE x.indrelid = %s::regclass
 ORDER BY x.indisprimary DESC, s.idx_scan DESC NULLS LAST
 ```
 
-`(module)` line 569
+`(module)` line 603
 
 ```sql
 CREATE INDEX
 ```
 
-`run_maint` line 696
+`run_maint` line 730
 
 ```sql
 SELECT pg_backend_pid()
 ```
 
-`run_maint` line 710
+`run_maint` line 744
 
 ```sql
 SELECT current_setting('server_version_num')::int
 ```
 
-`run_maint` line 768
+`run_maint` line 802
 
 ```sql
 SELECT n.nspname, c.relname
@@ -503,7 +509,7 @@ WHERE n.nspname = %s AND c.relkind IN ({kinds}) {persist}
 ORDER BY c.relname
 ```
 
-`run_maint` line 798
+`run_maint` line 832
 
 ```sql
 SELECT n.nspname, c.relname FROM pg_index i
@@ -512,19 +518,19 @@ SELECT n.nspname, c.relname FROM pg_index i
                                 WHERE i.indisclustered AND n.nspname = %s
 ```
 
-`run_maint.build_sql` line 906
+`run_maint.build_sql` line 940
 
 ```sql
 VACUUM (ONLY_DATABASE_STATS)
 ```
 
-`api_schema_active_on_table` line 1094
+`api_schema_active_on_table` line 1128
 
 ```sql
 SELECT c.oid::int AS oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname = %s LIMIT 1
 ```
 
-`api_schema_active_on_table` line 1109
+`api_schema_active_on_table` line 1143
 
 ```sql
 SELECT a.pid,
@@ -535,7 +541,7 @@ SELECT a.pid,
        a.state,
 ```
 
-`api_schema_active_on_table` line 1133
+`api_schema_active_on_table` line 1167
 
 ```sql
 SELECT a.pid,
@@ -554,13 +560,13 @@ WHERE a.pid <> pg_backend_pid()
   AND a.query ~* (%s)
 ```
 
-`api_schema_deep_analysis` line 1318
+`api_schema_deep_analysis` line 1352
 
 ```sql
 SELECT 1 FROM pg_extension WHERE extname='pg_stat_statements'
 ```
 
-`api_schema_deep_analysis` line 1334
+`api_schema_deep_analysis` line 1368
 
 ```sql
 SELECT s.queryid::text AS qid,
@@ -576,7 +582,7 @@ ORDER BY s.total_exec_time DESC
 LIMIT 15
 ```
 
-`api_schema_deep_analysis` line 1352
+`api_schema_deep_analysis` line 1386
 
 ```sql
 SELECT a.attname AS kolona,
@@ -599,7 +605,7 @@ WHERE a.attrelid = %s::regclass AND a.attnum > 0 AND NOT a.attisdropped
 ORDER BY a.attnum
 ```
 
-`api_schema_deep_analysis` line 1383
+`api_schema_deep_analysis` line 1417
 
 ```sql
 SELECT con.conname,
@@ -620,13 +626,13 @@ WHERE con.contype='f' AND con.conrelid = %s::regclass
 ORDER BY con.conname
 ```
 
-`api_schema_deep_analysis` line 1441
+`api_schema_deep_analysis` line 1475
 
 ```sql
 SELECT coalesce(n_live_tup, 0) AS n FROM pg_stat_user_tables WHERE relid=%s::regclass
 ```
 
-`api_schema_deep_analysis` line 1478
+`api_schema_deep_analysis` line 1512
 
 ```sql
 SELECT
@@ -653,37 +659,37 @@ FROM pg_stat_user_tables s
 WHERE s.relid = %s::regclass
 ```
 
-**create_sql** - `api_schema_deep_analysis` line 1564
+**create_sql** - `api_schema_deep_analysis` line 1598
 
 ```sql
 VACUUM (VERBOSE, ANALYZE) "{schema}"."{name}";
 ```
 
-**create_sql** - `api_schema_deep_analysis` line 1572
+**create_sql** - `api_schema_deep_analysis` line 1606
 
 ```sql
 VACUUM (ANALYZE) "{schema}"."{name}";
 ```
 
-**create_sql** - `api_schema_deep_analysis` line 1581
+**create_sql** - `api_schema_deep_analysis` line 1615
 
 ```sql
 ANALYZE "{schema}"."{name}";
 ```
 
-**create_sql** - `api_schema_deep_analysis` line 1598
+**create_sql** - `api_schema_deep_analysis` line 1632
 
 ```sql
 ANALYZE "{schema}"."{name}";
 ```
 
-**create_sql** - `api_schema_deep_analysis` line 1610
+**create_sql** - `api_schema_deep_analysis` line 1644
 
 ```sql
 ANALYZE "{schema}"."{name}";
 ```
 
-`api_schema_index_advisor` line 1724
+`api_schema_index_advisor` line 1758
 
 ```sql
 SELECT n.nspname                     AS schema,
@@ -732,13 +738,13 @@ SELECT n.nspname                     AS schema,
  WHERE n.nspname = %s AND i.relname = %s
 ```
 
-`api_schema_index_advisor` line 1779
+`api_schema_index_advisor` line 1813
 
 ```sql
 SELECT stats_reset FROM pg_stat_database WHERE datname = current_database()
 ```
 
-`api_schema_index_advisor` line 1784
+`api_schema_index_advisor` line 1818
 
 ```sql
 SELECT i.relname AS name, pg_get_indexdef(x.indexrelid) AS def,
@@ -756,25 +762,25 @@ SELECT i.relname AS name, pg_get_indexdef(x.indexrelid) AS def,
    AND i.relname <> %s
 ```
 
-`_index_findings` line 1967
+`_index_findings` line 2001
 
 ```sql
 REINDEX INDEX CONCURRENTLY %s;
 ```
 
-`_index_findings` line 1973
+`_index_findings` line 2007
 
 ```sql
 REINDEX INDEX %s;
 ```
 
-`_index_findings` line 1985
+`_index_findings` line 2019
 
 ```sql
 DROP INDEX CONCURRENTLY
 ```
 
-`_index_findings` line 1986
+`_index_findings` line 2020
 
 ```sql
 DROP INDEX CONCURRENTLY %s;

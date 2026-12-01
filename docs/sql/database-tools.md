@@ -4,26 +4,26 @@
 
 ## api/autovacuum.py
 
-`api_autovacuum_get` line 28
+`api_autovacuum_get` line 30
 
 ```sql
 SELECT reloptions FROM pg_class
 WHERE oid = format('%%I.%%I', %s::text, %s::text)::regclass
 ```
 
-**sql** - `api_autovacuum_set` line 162
+**sql** - `api_autovacuum_set` line 176
 
 ```sql
 ALTER TABLE {_qq(schema, table)} SET ({', '.join(parts)})
 ```
 
-**sql** - `api_autovacuum_reset` line 205
+**sql** - `api_autovacuum_reset` line 219
 
 ```sql
 ALTER TABLE {_qq(schema, table)} RESET ({', '.join(keys)})
 ```
 
-**sql** - `api_autovacuum_reset` line 207
+**sql** - `api_autovacuum_reset` line 221
 
 ```sql
 ALTER TABLE {_qq(schema, table)} RESET ({', '.join(sorted(_AV_KEYS))})
