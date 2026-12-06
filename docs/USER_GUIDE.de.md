@@ -1,6 +1,6 @@
 # DBApguin - Benutzerhandbuch
 
-**Für DBApguin 1.0.13**
+**Für DBApguin 1.0.14**
 
 *Dieses Handbuch wurde mit Hilfe von KI aus dem Englischen übersetzt. Wo etwas unklar ist oder abweicht, gilt das englische Original (Hilfe → Benutzerhandbuch mit Englisch als Oberflächensprache).*
 
@@ -51,6 +51,8 @@ Das Fenster zeichnet Microsoft Edge WebView2, Bestandteil von Windows 10 (ab 180
 Für Apple Silicon (M1 und neuer): `DBApguin-<version>-macOS-arm64.dmg` öffnen und DBApguin nach Applications kopieren. Die Anwendung hat keine Developer-ID-Signatur und ist nicht notarisiert, daher muss macOS beim ersten Mal gesagt werden, dass es sie öffnen soll: System Settings, Privacy & Security, „Open Anyway" (auf älterem macOS: Rechtsklick auf die Anwendung, Open). Meldet macOS, die Anwendung sei „damaged and can't be opened", einmal im Terminal ausführen: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
 
 Gespeicherte Verbindungen und Einstellungen liegen in `~/Library/Application Support/DBApguin`.
+
+Das Fenster ist ein Mac-Fenster: Es öffnet sich bildschirmfüllend unter der Menüleiste und der Kamera und behält danach seine Größe und Lage. Die Kopfzeile ist seine Titelleiste: Die Fensterknöpfe sitzen an ihrem linken Ende, das Fenster bewegt sich, wenn Sie die leeren Teile der Kopfzeile ziehen, und ein Doppelklick dort zoomt es (oder tut, was die Systemeinstellungen für eine Titelleiste vorsehen). Vollbild ist der grüne Knopf oder Control-Befehl-F. Die Menüs Bearbeiten und Fenster sind da wie in jeder Mac-Anwendung, in der Sprache von DBApguin.
 
 ### PostgreSQLs eigene Programme {#postgresql-client-programs}
 
@@ -256,6 +258,8 @@ und mit einem festeren am Ende einer Liste; die Zeiträder tippen bei jeder
 Zeile, die vorbeiläuft. Ein Scrollen, das die Anwendung selbst auslöst, ist
 nicht zu spüren. **Einstellungen → Trackpad-Rückmeldung** schaltet alles ab.
 Unter Linux und Windows ändert sich nichts.
+
+Jede Liste und jeder Editor zählt, der SQL-Editor eingeschlossen, ebenso alles andere, was sich anklicken lässt; das Zoomen der Objektkarte tippt bei jedem Schritt.
 
 ## 2.5 Nutzungsbedingungen
 
@@ -701,7 +705,7 @@ Die Zählungen sind begrenzt (eine Million Zeilen) und jede Abfrage hat fünf Se
 
 `db-cache-hit` ist die eine Zahl: der Anteil der Blocklesevorgänge, die seit dem letzten Statistik-Reset aus `shared_buffers` bedient wurden, für diese Datenbank. Es ist ein kumulativer Durchschnitt über die ganze Lebensdauer der Statistik, also drückt ein einmaliger kalter Bericht von vor einer Stunde ihn immer noch nach unten - für sich genommen sagt sie fast nichts. `db-cache-advisor` ist die Version, nach der zu handeln sich lohnt.
 
-`db-cache-advisor` meldet die Trefferquoten für Heap, Index und TOAST, dann die Tabellen und Indexe mit den meisten physischen Lesevorgängen, `shared_buffers` gegen die Datengröße und eine Plausibilitätsprüfung für `effective_cache_size`. Eine Quote unter ~99% zählt nur, wenn die Fehlgriffe konzentriert sind - eine kalte Berichtstabelle, einmal am Tag gelesen, ist kein Grund zum Tunen. Handeln Sie nach der Liste der heißen Objekte, nicht nach der Kopfzahl.
+`db-cache-advisor` meldet die Trefferquoten für Heap, Index und TOAST, dann die Tabellen und Indexe mit den meisten physischen Lesevorgängen, `shared_buffers` gegen die Datengröße und eine Plausibilitätsprüfung für `effective_cache_size`. Eine Quote unter ~99% zählt nur, wenn die Fehlgriffe konzentriert sind - eine kalte Berichtstabelle, einmal am Tag gelesen, ist kein Grund zum Tunen. Handeln Sie nach der Liste der heißen Objekte, nicht nach der Kopfzahl. Eine Kopfquote wird erst bewertet, wenn ihre Schicht seit dem letzten Zurücksetzen der Statistik 100.000 Blöcke gesehen hat, dieselbe Schwelle wie die Cache-Zeile der Gesundheitsübersicht; darunter nennt der Berater die Zahl der Blöcke statt einer Bewertung. Eine Tabelle oder ein Index kommt ab 10.000 Blöcken in die Liste der heißen Objekte.
 
 `db-index-advisor` findet Tabellen mit hohem Anteil sequenzieller Scans und listet Kandidatenspalten aus den Prädikaten in `pg_stat_statements`, samt Lücken bei der führenden Spalte in vorhandenen Indexen und Fremdschlüsseln ohne deckenden Index. Für jeden schreibt er das `CREATE INDEX`. Zwei Fallen: eine kleine Tabelle soll sequenziell gescannt werden, ignorieren Sie also Kandidaten unter ein paar tausend Zeilen; und jeder Index kostet beim Schreiben, fügen Sie also den hinzu, den die heiße Abfrage braucht, nicht alle. Um einen bestimmten Index vor dem Bau zu bewerten, nutzen Sie den Index-Test (Abschnitt 6.5.5), der ihn mit HypoPG plant.
 
@@ -1856,6 +1860,52 @@ Die Alarmlampen der Kopfzeile werden aus derselben Antwort alle fünf Sekunden b
 - **LISTEN/NOTIFY-Warteschlange:** Warnung bei 10% ihres Maximums oder 512 MB, kritisch bei 50% oder 4 GB, je nachdem, was zuerst kommt. Die Lampe erscheint, wo jemand lauscht (oder die Warteschlange schon etwas hält); sie führt zu *Queue-Tabellen und LISTEN/NOTIFY*, das die lauschenden Sitzungen nennt.
 
 Ein kritischer Alarm öffnet das Fenster, das eine Bestätigung verlangt (im Audit-Log festgehalten) und auf die Aufgabenliste gesetzt werden kann; eine Warnung ist eine Lampe und eine Benachrichtigung. Die Frage vor einem kritischen Fenster lässt sich in den Einstellungen abschalten.
+
+### 5.4.3 Live-Übersicht {#live-overview}
+
+**Verbindungen und Abfragen > Live-Übersicht** (auch im Rechtsklickmenü der Verbindung) zeigt den
+Server so, wie die Arbeit durch ihn fließt: die Sitzungen, der Speicher, in dem sie arbeiten (Shared
+Buffers und Arbeitsspeicher, wenn eine Sortierung oder ein Hash in temporäre Dateien ausgelagert
+wird), die Hintergrundprozesse (WAL, Checkpointer, Autovacuum, Replikation) und der Speicherplatz
+(die Datenbank, Replikations-Slots, das Alter der ältesten Transaktions-ID), mit dem, was pro
+Sekunde zwischen ihnen fließt, worauf die Sitzungen in diesem Moment warten und in welche Tabellen
+geschrieben wird.
+
+Sie liest, was die Übersicht liest, alle fünf Sekunden, solange ihr Tab vorne ist, und fragt den
+Server nichts Eigenes. Eine Rate ist die Änderung zwischen zwei Lesevorgängen, deshalb sagt der
+erste *wird gemessen…*; ein Zurücksetzen der Statistiken zwischen zwei Lesevorgängen ergibt für
+diesen keine Rate. Die erzwungenen Checkpoints zählen seit dem letzten Zurücksetzen der Statistiken.
+
+**Die Leiste oben** sagt, was die Übersicht tut: *Live* mit einem Ring, der sich bis zum nächsten
+Lesen füllt, *Wird gelesen…*, solange gelesen wird, *Angehalten* oder den Fehler des Servers.
+**Jetzt aktualisieren** liest sofort, **Anhalten** hält das Lesen und die Bewegung an (die Zahlen
+bleiben, wie sie waren), und **Alle** setzt das Intervall: 2, 5, 10 oder 30 Sekunden, gemerkt für
+das nächste Mal. Ein verdeckter Tab liest nichts.
+
+**Die Flüsse** zwischen den Teilen sind als kleines Diagramm gezeichnet: eine Karte je Teil mit
+einer Zahl (aktive Sitzungen, der im Speicher gefundene Anteil, Autovacuum-Worker, die Größe der
+Datenbank) und dazwischen dünne Linien mit einer kleinen Pfeilspitze: angefragte Blöcke von den
+Sitzungen zum Speicher, WAL vom Speicher zu den Hintergrundprozessen, was auf die Platte geschrieben
+wird, und Blöcke, die aus dem Speicherplatz eingelesen werden. Eine Linie ist umso dicker, je größer
+ihr Fluss ist, Striche laufen ebenso schnell an ihr entlang (auf einer logarithmischen Skala), sie
+ist grau und steht still, wenn nichts fließt, und ihre Zahl steht darüber. Unter der Hauptzahl eines
+Teils zeigt ein **kleiner Graph** ihre letzten Lesungen (sechzig: fünf Minuten bei fünf Sekunden).
+In einer schmalen Übersicht steht jeder Teil in einer eigenen Zeile mit dem Fluss, der ihn verlässt.
+Ihre Geschwindigkeit folgt dem Fluss über etwa eine Viertelminute, so lässt ein kurzes Lesen
+(Öffnen, Jetzt aktualisieren), dessen eigene Abfragen den Großteil dessen ausmachen, was ein ruhiger
+Server tut, sie nicht springen.
+
+Die Bewegung ist sparsam: die Striche machen zehn kleine Schritte pro Sekunde, solange das Fenster
+den Fokus hat, zwei, solange ein anderes Fenster ihn hat, nur solange die Übersicht vorne ist, live
+und etwas fließt, und keine, wenn das System weniger Bewegung wünscht (die Linien stehen dann, ihre Dicke sagt weiter, wie viel fließt).
+
+Ein Wert über seiner Linie ist gelb oder rot getönt und nennt beim Überfahren seine Regel. Die
+Linien sind die der Übersicht, so bewerten die beiden einen Server nie unterschiedlich, mit einem
+Unterschied: die Cache-Trefferquote wird nur bewertet, solange mindestens 1.000 Blöcke pro Sekunde
+angefragt werden, denn eine Quote über eine Handvoll Lesevorgänge sagt nichts. Ein Klick auf einen
+Teil öffnet die Prüfung oder Ansicht, die mehr sagt (Shared Buffers öffnet Cache-Trefferrate,
+Sitzungen die Sitzungsansicht); Einstellungen, die auf einen Neustart warten, stehen in der
+Kopfzeile und öffnen die Prüfung der Einstellungen.
 
 ### 5.5 Wartung
 

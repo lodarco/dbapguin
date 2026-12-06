@@ -1,6 +1,6 @@
 # Checks
 
-[All parts](README.md) · 418 statements
+[All parts](README.md) · 419 statements
 
 ## checks/actual_plans.py
 
@@ -446,7 +446,7 @@ SELECT extract(epoch FROM pg_postmaster_start_time())::bigint AS started,
 
 ## checks/bloat.py
 
-`run_bloat_indexes_check` line 130
+`run_bloat_indexes_check` line 136
 
 ```sql
 WITH {be.index_bloat_cte()}
@@ -538,19 +538,19 @@ LIMIT 30
 
 ## checks/cache_advisor.py
 
-`run_cache_advisor_check` line 8
+`run_cache_advisor_check` line 9
 
 ```sql
 SELECT current_setting('block_size')::bigint AS bs, current_setting('shared_buffers') AS sb, current_setting('effective_cache_size') AS ecs
 ```
 
-`run_cache_advisor_check` line 40
+`run_cache_advisor_check` line 41
 
 ```sql
 SELECT pg_database_size(current_database()) AS db_size, (SELECT sum(pg_database_size(d.oid))::bigint FROM pg_database d  WHERE NOT d.datistemplate) AS cluster_size
 ```
 
-`run_cache_advisor_check` line 51
+`run_cache_advisor_check` line 52
 
 ```sql
 SELECT
@@ -560,13 +560,13 @@ SELECT
     EXISTS(SELECT 1 FROM pg_available_extensions WHERE name='pg_buffercache') AS buffercache_avail
 ```
 
-`run_cache_advisor_check` line 60
+`run_cache_advisor_check` line 61
 
 ```sql
 SELECT stats_reset FROM pg_stat_database WHERE datname = current_database()
 ```
 
-`run_cache_advisor_check` line 70
+`run_cache_advisor_check` line 71
 
 ```sql
 SELECT
@@ -579,7 +579,7 @@ SELECT
 FROM pg_statio_user_tables
 ```
 
-`run_cache_advisor_check` line 199
+`run_cache_advisor_check` line 223
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",
@@ -593,7 +593,7 @@ ORDER BY heap_blks_read DESC
 LIMIT 25
 ```
 
-`run_cache_advisor_check` line 212
+`run_cache_advisor_check` line 236
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",
@@ -608,7 +608,7 @@ ORDER BY idx_blks_read DESC
 LIMIT 25
 ```
 
-`run_cache_advisor_check` line 226
+`run_cache_advisor_check` line 250
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",
@@ -622,13 +622,13 @@ ORDER BY toast_blks_read DESC
 LIMIT 25
 ```
 
-`run_cache_advisor_check` line 281
+`run_cache_advisor_check` line 305
 
 ```sql
 REINDEX CONCURRENTLY may compact bloat (does not block writes; takes 2x disk).
 ```
 
-`run_cache_advisor_check` line 347
+`run_cache_advisor_check` line 371
 
 ```sql
 WITH bufs AS (
@@ -657,7 +657,7 @@ SELECT n.nspname AS schema,
  LIMIT 30
 ```
 
-**action** - `run_cache_advisor_check` line 392
+**action** - `run_cache_advisor_check` line 416
 
 ```sql
 CREATE EXTENSION pg_buffercache;  -- low overhead, read-only superuser view
@@ -760,25 +760,25 @@ SELECT i.indexrelid AS oid, i.indrelid AS table_oid,
 
 ## checks/durability.py
 
-`read_settings` line 89
+`read_settings` line 91
 
 ```sql
 SELECT name, setting FROM pg_settings WHERE name = ANY(%s)
 ```
 
-`sync_standby_state` line 106
+`sync_standby_state` line 108
 
 ```sql
 SELECT pg_is_in_recovery() AS r
 ```
 
-`sync_standby_state` line 110
+`sync_standby_state` line 112
 
 ```sql
 SELECT application_name, state, sync_state FROM pg_stat_replication
 ```
 
-`sync_standby_state` line 116
+`sync_standby_state` line 118
 
 ```sql
 SELECT count(*) AS n,
@@ -786,19 +786,19 @@ SELECT count(*) AS n,
   FROM pg_stat_activity WHERE wait_event = 'SyncRep'
 ```
 
-`assess` line 139
+`assess` line 141
 
 ```sql
 ALTER SYSTEM SET fsync = on; SELECT pg_reload_conf(); then flush what was written while it was off (sync, or initdb --sync-only -D <data directory>). For faster commits without that risk use synchronous_commit = off.
 ```
 
-`assess` line 145
+`assess` line 147
 
 ```sql
 ALTER SYSTEM SET full_page_writes = on; SELECT pg_reload_conf();
 ```
 
-`assess` line 174
+`assess` line 176
 
 ```sql
 GRANT pg_read_all_stats TO <this role>;
@@ -912,19 +912,25 @@ SELECT n.nspname AS nsp
  LIMIT 1
 ```
 
-`require_extension` line 171
+`_preloaded` line 160
+
+```sql
+SELECT setting AS v FROM pg_settings WHERE name = 'shared_preload_libraries'
+```
+
+`require_extension` line 193
 
 ```sql
 SELECT 1 FROM pg_extension WHERE extname = %s
 ```
 
-`require_extension` line 183
+`require_extension` line 212
 
 ```sql
 SELECT default_version, comment FROM pg_available_extensions WHERE name = %s
 ```
 
-`require_extension` line 209
+`require_extension` line 238
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s

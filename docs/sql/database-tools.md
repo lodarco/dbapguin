@@ -4231,73 +4231,73 @@ SHOW server_version
 SELECT spcname FROM pg_tablespace WHERE spcname <> 'pg_global' ORDER BY spcname
 ```
 
-`_restore_selection` line 1618
+`_restore_selection` line 1620
 
 ```sql
 SELECT nspname FROM pg_namespace WHERE nspname = ANY(%s)
 ```
 
-`_needed_the_target_lacks` line 1666
+`_needed_the_target_lacks` line 1668
 
 ```sql
 SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`_needed_the_target_lacks` line 1671
+`_needed_the_target_lacks` line 1673
 
 ```sql
 SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = %s AND p.proname || '(' || oidvectortypes(p.proargtypes) || ')' = %s
 ```
 
-`api_db_restore` line 1874
+`api_db_restore` line 1876
 
 ```sql
 SET ROLE {dump_scope.quote_ident(role)}
 ```
 
-`api_db_restore` line 1980
+`api_db_restore` line 1982
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS {dump_scope.quote_ident(n)}
 ```
 
-`api_db_restore` line 2045
+`api_db_restore` line 2047
 
 ```sql
 SET ROLE {dump_scope.quote_ident(role)}
 ```
 
-`api_db_restore` line 2047
+`api_db_restore` line 2049
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS timescaledb
 ```
 
-`api_db_restore` line 2048
+`api_db_restore` line 2050
 
 ```sql
 SELECT timescaledb_pre_restore()
 ```
 
-`api_db_restore` line 2062
+`api_db_restore` line 2064
 
 ```sql
 SET ROLE {dump_scope.quote_ident(role)}
 ```
 
-`api_db_restore` line 2063
+`api_db_restore` line 2065
 
 ```sql
 SELECT timescaledb_post_restore()
 ```
 
-`api_db_remap_schema` line 2361
+`api_db_remap_schema` line 2363
 
 ```sql
 SELECT nspname FROM pg_namespace WHERE nspname = ANY(%s)
 ```
 
-`api_db_remap_schema` line 2401
+`api_db_remap_schema` line 2403
 
 ```sql
 SELECT n.nspname || '.' || p.proname AS routine,
@@ -4312,13 +4312,13 @@ SELECT n.nspname || '.' || p.proname AS routine,
  ORDER BY 1
 ```
 
-**stmt** - `api_db_remap_schema` line 2444
+**stmt** - `api_db_remap_schema` line 2446
 
 ```sql
 ALTER SCHEMA {_ident_str(src)} RENAME TO {_ident_str(dst)}
 ```
 
-`_schema_objects` line 2486
+`_schema_objects` line 2488
 
 ```sql
 SELECT c.relname, c.relkind::text
@@ -4327,7 +4327,7 @@ SELECT c.relname, c.relkind::text
  ORDER BY c.relname
 ```
 
-`_schema_objects` line 2497
+`_schema_objects` line 2499
 
 ```sql
 SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
@@ -4338,7 +4338,7 @@ SELECT c.relname, a.attname, format_type(a.atttypid, a.atttypmod)
  ORDER BY c.relname, a.attnum
 ```
 
-`_schema_objects` line 2513
+`_schema_objects` line 2515
 
 ```sql
 SELECT s.relname, t.relname
@@ -4352,7 +4352,7 @@ SELECT s.relname, t.relname
    AND n.nspname = %s
 ```
 
-`_pk_columns` line 2531
+`_pk_columns` line 2533
 
 ```sql
 SELECT a.attname
@@ -4364,13 +4364,13 @@ SELECT a.attname
  ORDER BY (SELECT u.ord FROM unnest(i.indkey::smallint[]) WITH ORDINALITY AS u(k, ord) WHERE u.k = a.attnum LIMIT 1)
 ```
 
-`api_db_merge_schema` line 2662
+`api_db_merge_schema` line 2664
 
 ```sql
 SELECT nspname FROM pg_namespace WHERE nspname = ANY(%s)
 ```
 
-`api_db_merge_schema._copy_rows` line 2802
+`api_db_merge_schema._copy_rows` line 2804
 
 ```sql
 SELECT a.attname, {_ident}, {_gen} AS generated
@@ -4379,80 +4379,80 @@ SELECT a.attname, {_ident}, {_gen} AS generated
  ORDER BY a.attnum
 ```
 
-**ins** - `api_db_merge_schema._copy_rows` line 2821
+**ins** - `api_db_merge_schema._copy_rows` line 2823
 
 ```sql
 INSERT INTO {q_dst} ({collist}){' OVERRIDING SYSTEM VALUE' if always else ''} SELECT {collist} FROM {q_src}{tail}
 ```
 
-`api_db_merge_schema._copy_rows` line 2838
+`api_db_merge_schema._copy_rows` line 2840
 
 ```sql
 SELECT pg_get_serial_sequence(%s, %s)
 ```
 
-`api_db_merge_schema._copy_rows` line 2842
+`api_db_merge_schema._copy_rows` line 2844
 
 ```sql
 SELECT pg_get_serial_sequence(%s, %s)
 ```
 
-`api_db_merge_schema._copy_rows` line 2850
+`api_db_merge_schema._copy_rows` line 2852
 
 ```sql
 SELECT setval({_literal(seq)}, v) FROM (SELECT GREATEST({', '.join(bound)}) AS v) x WHERE v IS NOT NULL
 ```
 
-`api_db_merge_schema` line 2883
+`api_db_merge_schema` line 2885
 
 ```sql
 SELECT setval({_literal(q_dst)}, last_value, is_called) FROM {q_src}
 ```
 
-`api_db_merge_schema` line 2889
+`api_db_merge_schema` line 2891
 
 ```sql
 CREATE TABLE {q_dst} (LIKE {q_src} INCLUDING ALL)
 ```
 
-`api_db_merge_schema` line 2896
+`api_db_merge_schema` line 2898
 
 ```sql
 SELECT %s::regclass::oid
 ```
 
-`api_db_merge_schema` line 2903
+`api_db_merge_schema` line 2905
 
 ```sql
 SET LOCAL row_security = off
 ```
 
-`api_db_merge_schema` line 2906
+`api_db_merge_schema` line 2908
 
 ```sql
 RESET row_security
 ```
 
-`api_db_merge_schema` line 2911
+`api_db_merge_schema` line 2913
 
 ```sql
 ALTER {KINDWORD[r['kind']]} {q_src} SET SCHEMA {_ident_str(dst)}
 ```
 
-`api_db_merge_schema` line 2927
+`api_db_merge_schema` line 2929
 
 ```sql
 ALTER {kindword} {q_src} SET SCHEMA {_ident_str(dst)}
 ```
 
-`api_db_merge_schema` line 2971
+`api_db_merge_schema` line 2973
 
 ```sql
 SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                             WHERE n.nspname=%s AND c.relkind = ANY(%s)
 ```
 
-`api_db_merge_schema` line 2983
+`api_db_merge_schema` line 2985
 
 ```sql
 DROP SCHEMA {_ident_str(src)}

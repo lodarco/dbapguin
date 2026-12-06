@@ -1,6 +1,6 @@
 # DBApguin User Guide
 
-**For DBApguin 1.0.13**
+**For DBApguin 1.0.14**
 
 DBApguin is a desktop PostgreSQL DBA console. This guide covers every feature
 from a user's point of view, and ships with the application, so it always
@@ -49,6 +49,8 @@ The window is drawn by Microsoft Edge WebView2, a part of Windows 10 (1809 and l
 For Apple Silicon (M1 and later): open `DBApguin-<version>-macOS-arm64.dmg` and copy DBApguin into Applications. The application has no Developer ID signature and is not notarized, so the first time macOS has to be told to open it: System Settings, Privacy & Security, "Open Anyway" (on older macOS: right-click the application, Open). If macOS says the application "is damaged and can't be opened", run once in Terminal: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
 
 Saved connections and settings are in `~/Library/Application Support/DBApguin`.
+
+The window is a Mac window: it opens filling the screen under the menu bar and the camera housing, and keeps its size and place after that. The header is its title bar: the window buttons sit at its left end, the window moves when you drag the header's empty parts, and a double click there zooms it (or does what System Settings says for a title bar). Full screen is the green button or Control-Command-F. The Edit and Window menus are there as in any Mac application, in the language of DBApguin.
 
 ### PostgreSQL's own programs {#postgresql-client-programs}
 
@@ -239,6 +241,8 @@ stretch you scroll, and with a firmer one where a list ends; the time wheels
 tick for every row that passes. A scroll the application makes by itself is
 not felt. **Settings → Trackpad feedback** switches all of it off. On Linux
 and Windows nothing changes.
+
+Every list and every editor counts, the SQL editor included, and so does anything else that can be clicked; zooming the map of objects ticks for every step.
 
 ## 2.5 Terms of use
 
@@ -672,7 +676,7 @@ The counts are bounded (a million rows) and each probe has five seconds, so a hu
 
 `db-cache-hit` is the one number: the fraction of block reads served from `shared_buffers` since the last stats reset, for this database. It is a cumulative average over the whole life of the stats, so a one-off cold report an hour ago still drags it down now - it tells you almost nothing on its own. `db-cache-advisor` is the version worth acting on.
 
-`db-cache-advisor` reports the heap, index and TOAST hit ratios, then the tables and indexes doing the most physical reads, `shared_buffers` against the size of the data, and an `effective_cache_size` sanity check. A hit ratio below ~99% only matters if the misses are concentrated - one cold reporting table read once a day is not worth tuning for. Act on the hot-object list, not the top-line number.
+`db-cache-advisor` reports the heap, index and TOAST hit ratios, then the tables and indexes doing the most physical reads, `shared_buffers` against the size of the data, and an `effective_cache_size` sanity check. A hit ratio below ~99% only matters if the misses are concentrated - one cold reporting table read once a day is not worth tuning for. Act on the hot-object list, not the top-line number. A top-line ratio is graded only once its layer has seen 100,000 blocks since the last statistics reset, the same floor as the cache row of the health overview; under it the advisor gives the block count instead of a grade. A table or index enters the hot-object list at 10,000 blocks.
 
 `db-index-advisor` finds tables with a high sequential-scan share and lists candidate columns from the predicates in `pg_stat_statements`, including leading-column gaps in existing indexes and foreign keys with no covering index. It writes the `CREATE INDEX` for each. Two traps: a small table is meant to be seq-scanned, so ignore candidates under a few thousand rows; and every index is a write cost, so add the one the hot query needs, not all of them. To cost a specific index before building it, use the index tryout (section 6.5.5), which plans it with HypoPG.
 
@@ -1750,6 +1754,48 @@ The header's alarm lamps are graded from the same five-second answer. Every line
 - **LISTEN/NOTIFY queue:** warning at 10% of the queue's maximum or 512 MB, critical at 50% or 4 GB, whichever comes first. The lamp is shown where somebody listens (or the queue already holds something); it goes to *Queue tables and LISTEN/NOTIFY*, which names the listening sessions.
 
 A critical alarm opens the window that asks for an acknowledgement (recorded in the audit log) and can be put on the task list; a warning is a lamp and a notification. The question before a critical window can be switched off in Settings.
+
+### 5.4.3 Live overview {#live-overview}
+
+**Connections & queries > Live overview** (also on the right-click menu of the connection) shows the
+server the way the work flows through it: the sessions, the memory they work in (shared buffers, and
+work memory when a sort or a hash spills to temp files), the background processes (WAL, the
+checkpointer, autovacuum, replication) and the storage (the database, replication slots, the age of
+the oldest transaction id), with what flows between them per second, what the sessions wait on at
+this moment and which tables are being written.
+
+It reads what the Dashboard reads, once every five seconds while its tab is in front, and asks the
+server nothing of its own. A rate is the change between two reads, so the first read says
+*measuring…*; a statistics reset between two reads gives no rate for that read. The forced
+checkpoints are counted since the statistics were last reset.
+
+**The bar at the top** says what the overview is doing: *Live* with a ring that fills toward the
+next read, *Reading…* while a read is out, *Paused*, or the error the server gave. **Refresh now**
+reads at once, **Pause** stops the reads and the motion (the figures stay as they were) and
+**Every** sets the interval: 2, 5, 10 or 30 seconds, kept for the next time. A hidden tab reads
+nothing.
+
+**The flows** between the parts are drawn as a small diagram: a card per part with one figure
+(active sessions, the share found in memory, autovacuum workers, the size of the database) and
+between them thin lines with a small arrowhead: blocks asked for from Sessions to Memory, WAL from
+Memory to the background processes, what is written to disk, and blocks read in from Storage. A line
+is a little thicker the bigger its flow, dashes run along it as fast (on a log scale), it is grey
+and still when nothing flows, and its figure is written over it. Under a part's main figure a
+**small graph** shows its last reads (sixty of them: five minutes at five seconds). In a narrow
+overview each part takes its own row with the flow that leaves it. Its speed follows the flow over
+about a quarter of a minute, so a quick read (opening, Refresh now), whose own queries are most of
+what a quiet server does, does not make it jump.
+
+The motion is kept cheap: the dashes take ten small steps a second while the window has the focus
+and two while another window has it, only while the overview is in front, live and something flows,
+and none at all when the system asks for reduced motion (the lines then stand, their thickness still saying how much flows).
+
+A value past its line is tinted amber or red and says its rule on hover. The lines are the
+Dashboard's, so the two never grade one server differently, with one difference: the cache hit ratio
+is graded only while at least 1,000 blocks a second are asked for, because a ratio over a handful of
+reads says nothing. A click on a part opens the check or view that tells more (Shared buffers opens
+Cache hit ratio, Sessions the sessions view); settings waiting for a restart show in the head line
+and open the settings check.
 
 ### 5.5 Maintenance
 

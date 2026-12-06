@@ -1,6 +1,6 @@
 # DBApguin - Guía de usuario
 
-**Para DBApguin 1.0.13**
+**Para DBApguin 1.0.14**
 
 *Esta guía se ha traducido del inglés con ayuda de IA. Si algo no está claro o difiere, prevalece el original en inglés (Ayuda → Guía de usuario, con la interfaz en inglés).*
 
@@ -52,6 +52,8 @@ La ventana la dibuja Microsoft Edge WebView2, parte de Windows 10 (1809 y poster
 Para Apple Silicon (M1 y posteriores): abre `DBApguin-<versión>-macOS-arm64.dmg` y copia DBApguin a Applications. La aplicación no tiene firma Developer ID ni está notarizada, así que la primera vez hay que decirle a macOS que la abra: System Settings, Privacy & Security, «Open Anyway» (en macOS anteriores: clic derecho en la aplicación, Open). Si macOS dice que la aplicación «is damaged and can't be opened», ejecuta una vez en Terminal: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
 
 Las conexiones y los ajustes están en `~/Library/Application Support/DBApguin`.
+
+La ventana es una ventana de Mac: se abre ocupando la pantalla bajo la barra de menús y la cámara, y después conserva su tamaño y su lugar. La cabecera es su barra de título: los botones de la ventana están en su extremo izquierdo, la ventana se mueve arrastrando las partes vacías de la cabecera y un doble clic allí la amplía (o hace lo que los Ajustes del Sistema indican para una barra de título). La pantalla completa es el botón verde o Control-Comando-F. Los menús Edición y Ventana están como en cualquier aplicación de Mac, en el idioma de DBApguin.
 
 ### Los programas propios de PostgreSQL {#postgresql-client-programs}
 
@@ -250,6 +252,8 @@ final de una lista; las ruedas de tiempo dan un toque por cada fila que pasa.
 Un desplazamiento que hace la propia aplicación no se nota. **Ajustes →
 Respuesta háptica del trackpad** lo desactiva todo. En Linux y Windows no
 cambia nada.
+
+Cuenta cada lista y cada editor, el editor SQL incluido, y todo lo demás que se pueda pulsar; ampliar el mapa de objetos da un toque por cada paso.
 
 ## 2.5 Condiciones de uso
 
@@ -686,7 +690,7 @@ Los recuentos están acotados (un millón de filas) y cada consulta tiene cinco 
 
 `db-cache-hit` es el número único: la fracción de lecturas de bloque servidas desde `shared_buffers` desde el último reset de estadísticas, para esta base de datos. Es una media acumulada sobre toda la vida de las estadísticas, así que un informe frío puntual de hace una hora sigue tirándolo hacia abajo ahora - por sí solo no te dice casi nada. `db-cache-advisor` es la versión sobre la que vale la pena actuar.
 
-`db-cache-advisor` informa de los ratios de acierto de heap, índice y TOAST, luego las tablas e índices que hacen más lecturas físicas, `shared_buffers` frente al tamaño de los datos y una comprobación de sensatez de `effective_cache_size`. Un ratio por debajo de ~99% solo importa si los fallos están concentrados - una tabla de informes fría leída una vez al día no vale la pena afinar. Actúa sobre la lista de objetos calientes, no sobre el número principal.
+`db-cache-advisor` informa de los ratios de acierto de heap, índice y TOAST, luego las tablas e índices que hacen más lecturas físicas, `shared_buffers` frente al tamaño de los datos y una comprobación de sensatez de `effective_cache_size`. Un ratio por debajo de ~99% solo importa si los fallos están concentrados - una tabla de informes fría leída una vez al día no vale la pena afinar. Actúa sobre la lista de objetos calientes, no sobre el número principal. Un ratio principal solo se valora cuando su capa ha visto 100.000 bloques desde el último reinicio de las estadísticas, el mismo umbral que la fila de caché del resumen de salud; por debajo, el asesor da el número de bloques en lugar de una valoración. Una tabla o un índice entra en la lista de objetos calientes a partir de 10.000 bloques.
 
 `db-index-advisor` encuentra tablas con alta proporción de escaneos secuenciales y lista columnas candidatas a partir de los predicados en `pg_stat_statements`, incluidos huecos de columna líder en índices existentes y claves foráneas sin índice que las cubra. Escribe el `CREATE INDEX` de cada una. Dos trampas: una tabla pequeña está pensada para escanearse secuencialmente, así que ignora los candidatos por debajo de unos pocos miles de filas; y todo índice cuesta al escribir, así que añade el que necesita la consulta caliente, no todos. Para evaluar un índice concreto antes de construirlo, usa la prueba de índice (sección 6.5.5), que lo planifica con HypoPG.
 
@@ -1817,6 +1821,51 @@ Las lámparas de alarma de la cabecera se evalúan a partir de la misma respuest
 - **Cola LISTEN/NOTIFY:** aviso al 10% del máximo de la cola o 512 MB, crítica al 50% o 4 GB, lo que llegue antes. La lámpara aparece donde alguien escucha (o la cola ya guarda algo); lleva a *Tablas de cola y LISTEN/NOTIFY*, que nombra las sesiones que escuchan.
 
 Una alarma crítica abre la ventana que pide confirmación (registrada en el log de auditoría) y puede ponerse en la lista de tareas; un aviso es una lámpara y una notificación. La pregunta antes de una ventana crítica se puede desactivar en Ajustes.
+
+### 5.4.3 Vista en vivo {#live-overview}
+
+**Conexiones y consultas > Vista en vivo** (también en el menú del clic derecho de la conexión)
+muestra el servidor tal como el trabajo fluye por él: las sesiones, la memoria en la que trabajan
+(shared buffers, y la memoria de trabajo cuando una ordenación o un hash se vuelca a ficheros
+temporales), los procesos de fondo (WAL, el checkpointer, autovacuum, la replicación) y el
+almacenamiento (la base de datos, los slots de replicación, la edad del ID de transacción más
+antiguo), con lo que fluye entre ellos por segundo, qué esperan las sesiones en este momento y en
+qué tablas se escribe.
+
+Lee lo que lee el Panel, una vez cada cinco segundos mientras su pestaña está delante, y no pregunta
+nada propio al servidor. Una tasa es el cambio entre dos lecturas, así que la primera dice
+*midiendo…*; un reinicio de las estadísticas entre dos lecturas no da tasa para esa lectura. Los
+checkpoints forzados se cuentan desde el último reinicio de las estadísticas.
+
+**La barra de arriba** dice qué hace la vista: *En vivo* con un anillo que se llena hasta la
+siguiente lectura, *Leyendo…* mientras hay una lectura en curso, *En pausa* o el error que dio el
+servidor. **Actualizar ahora** lee al momento, **Pausar** detiene las lecturas y el movimiento (las
+cifras se quedan como estaban) y **Cada** fija el intervalo: 2, 5, 10 o 30 segundos, recordado para
+la próxima vez. Una pestaña oculta no lee nada.
+
+**Los flujos** entre las partes se dibujan como un pequeño diagrama: una tarjeta por parte con una
+cifra (sesiones activas, la parte encontrada en memoria, workers de autovacuum, el tamaño de la base
+de datos) y entre ellas líneas finas con una pequeña punta de flecha: bloques pedidos de las
+Sesiones a la Memoria, WAL de la Memoria a los procesos de fondo, lo que se escribe a disco y los
+bloques leídos del Almacenamiento. Una línea es más gruesa cuanto mayor es su flujo, los trazos la
+recorren igual de rápido (en escala logarítmica), es gris y queda quieta cuando nada fluye, y su
+cifra va escrita encima. Bajo la cifra principal de una parte, un **pequeño gráfico** muestra sus
+últimas lecturas (sesenta: cinco minutos a cinco segundos). En una vista estrecha cada parte ocupa
+su propia fila con el flujo que sale de ella. Su velocidad sigue al flujo durante aproximadamente un
+cuarto de minuto, de modo que una lectura rápida (al abrir, Actualizar ahora), cuyas propias
+consultas son la mayor parte de lo que hace un servidor tranquilo, no la hace saltar.
+
+El movimiento cuesta poco: los trazos dan diez pasos pequeños por segundo mientras la ventana
+tiene el foco y dos mientras lo tiene otra ventana, solo mientras la vista está delante, en vivo y
+algo fluye, y ninguno cuando el sistema pide menos movimiento (las líneas se quedan quietas y su grosor sigue diciendo cuánto fluye).
+
+Un valor por encima de su línea se tiñe de ámbar o rojo y, al pasar el ratón, dice su regla. Las
+líneas son las del Panel, así que los dos nunca califican un servidor de forma distinta, con una
+diferencia: la tasa de aciertos de caché solo se califica mientras se piden al menos 1.000 bloques
+por segundo, porque una tasa sobre un puñado de lecturas no dice nada. Un clic en una parte abre la
+comprobación o la vista que dice más (Shared buffers abre Tasa de aciertos de caché, Sesiones la
+vista de sesiones); los ajustes que esperan un reinicio aparecen en la línea de cabecera y abren la
+comprobación de ajustes.
 
 ### 5.5 Mantenimiento
 

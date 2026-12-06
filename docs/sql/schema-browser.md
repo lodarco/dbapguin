@@ -2644,37 +2644,37 @@ CREATE TABLE from a structured spec OR raw SQL.
           comment?} - built via sql.Identifier/Literal, identifiers regex-checked.
 ```
 
-`api_table_create` line 1860
+`api_table_create` line 1869
 
 ```sql
 CREATE TABLE
 ```
 
-`api_table_create` line 1897
+`api_table_create` line 1906
 
 ```sql
 ALTER TABLE {s}.{t} OWNER TO {o}
 ```
 
-`api_table_create` line 1903
+`api_table_create` line 1912
 
 ```sql
 COMMENT ON TABLE {s}.{t} IS {c}
 ```
 
-`api_schema_alter_column` line 2079
+`api_schema_alter_column` line 2088
 
 ```sql
 SET NOT NULL
 ```
 
-`api_schema_alter_column` line 2081
+`api_schema_alter_column` line 2090
 
 ```sql
 DROP NOT NULL
 ```
 
-`api_schema_index_detail` line 2170
+`api_schema_index_detail` line 2179
 
 ```sql
 SELECT ic.relname                             AS name,
@@ -2703,7 +2703,7 @@ SELECT ic.relname                             AS name,
  WHERE n.nspname = %s AND ic.relname = %s
 ```
 
-`api_schema_alter_index` line 2255
+`api_schema_alter_index` line 2264
 
 ```sql
 SELECT am.amname FROM pg_class c
@@ -2712,37 +2712,37 @@ SELECT am.amname FROM pg_class c
                             WHERE n.nspname = %s AND c.relname = %s
 ```
 
-**sql** - `api_schema_alter_index` line 2274
+**sql** - `api_schema_alter_index` line 2283
 
 ```sql
 ALTER INDEX {fq} RENAME TO {_qi(new_name)}
 ```
 
-**sql** - `api_schema_alter_index` line 2279
+**sql** - `api_schema_alter_index` line 2288
 
 ```sql
 ALTER INDEX {fq} SET TABLESPACE {_qi(ts)}
 ```
 
-**sql** - `api_schema_alter_index` line 2300
+**sql** - `api_schema_alter_index` line 2309
 
 ```sql
 ALTER INDEX {fq} SET ({', '.join(parts)})
 ```
 
-**sql** - `api_schema_alter_index` line 2308
+**sql** - `api_schema_alter_index` line 2317
 
 ```sql
 ALTER INDEX {fq} RESET ({', '.join((_qi(str(k).strip()) for k in names))})
 ```
 
-**sql** - `api_schema_alter_index` line 2320
+**sql** - `api_schema_alter_index` line 2329
 
 ```sql
 ALTER INDEX {fq} ALTER COLUMN {colnum} SET STATISTICS {value}
 ```
 
-`api_schema_relation_detail` line 2399
+`api_schema_relation_detail` line 2408
 
 ```sql
 SELECT c.oid,
@@ -2762,7 +2762,7 @@ SELECT c.oid,
  WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`api_schema_relation_detail` line 2427
+`api_schema_relation_detail` line 2436
 
 ```sql
 SELECT ic.relname AS name, i.indisclustered AS clustered,
@@ -2771,19 +2771,19 @@ SELECT ic.relname AS name, i.indisclustered AS clustered,
  WHERE i.indrelid = %s ORDER BY ic.relname
 ```
 
-`api_schema_relation_detail` line 2443
+`api_schema_relation_detail` line 2452
 
 ```sql
 SELECT relispartition FROM pg_class WHERE oid = %s
 ```
 
-`api_schema_relation_detail` line 2446
+`api_schema_relation_detail` line 2455
 
 ```sql
 SELECT count(*) AS n FROM pg_inherits WHERE inhparent = %s
 ```
 
-`api_schema_alter_relation` line 2502
+`api_schema_alter_relation` line 2511
 
 ```sql
 SELECT c.relkind::text, c.relpersistence::text
@@ -2791,7 +2791,7 @@ SELECT c.relkind::text, c.relpersistence::text
                         WHERE n.nspname = %s AND c.relname = %s
 ```
 
-**sql** - `api_schema_alter_sequence` line 2723
+**sql** - `api_schema_alter_sequence` line 2732
 
 ```sql
 ALTER SEQUENCE {fq} {' '.join(parts)}

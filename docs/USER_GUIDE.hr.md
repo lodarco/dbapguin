@@ -1,6 +1,6 @@
 # DBApguin - korisničke upute
 
-**Za DBApguin 1.0.13**
+**Za DBApguin 1.0.14**
 
 *Ove su upute prevedene s engleskog uz pomoć AI-a. Ako je nešto nejasno ili se razlikuje, mjerodavan je engleski izvornik (Pomoć → Korisničke upute, uz engleski jezik sučelja).*
 
@@ -51,6 +51,8 @@ Prozor crta Microsoft Edge WebView2, dio Windowsa 10 (1809 i noviji) i Windowsa 
 Za Apple Silicon (M1 i noviji): otvorite `DBApguin-<verzija>-macOS-arm64.dmg` i kopirajte DBApguin u Applications. Aplikacija nema Developer ID potpis i nije notarizirana, pa macOS-u prvi put treba reći da je otvori: System Settings, Privacy & Security, "Open Anyway" (na starijem macOS-u: desni klik na aplikaciju, Open). Ako macOS kaže da je aplikacija "damaged and can't be opened", jednom u Terminalu pokrenite: `xattr -dr com.apple.quarantine /Applications/DBApguin.app`.
 
 Veze i postavke su u `~/Library/Application Support/DBApguin`.
+
+Prozor je Mac prozor: otvara se preko cijelog ekrana ispod trake izbornika i kamere, a poslije pamti svoju veličinu i mjesto. Zaglavlje mu je naslovna traka: gumbi prozora su na njegovom lijevom kraju, prozor se pomiče povlačenjem praznih dijelova zaglavlja, a dvoklik ondje ga zumira (ili radi ono što postavke sustava kažu za naslovnu traku). Cijeli zaslon je zeleni gumb ili Control-Command-F. Izbornici Uredi i Prozor su tu kao u svakoj Mac aplikaciji, na jeziku DBApguina.
 
 ### PostgreSQL-ovi vlastiti programi {#postgresql-client-programs}
 
@@ -241,6 +243,8 @@ skrolaš i čvršćim kad dođeš do kraja popisa; kotačići za vrijeme tiknu z
 svaki redak koji prođe. Skrolanje koje aplikacija napravi sama ne osjeti se.
 **Postavke → Povratni dodir trackpada** sve to isključuje. Na Linuxu i
 Windowsima ništa se ne mijenja.
+
+Računa se svaki popis i svaki editor, uključujući SQL editor, i sve ostalo što se može kliknuti; zumiranje mape objekata tikne za svaki korak.
 
 ## 2.5 Uvjeti korištenja
 
@@ -668,7 +672,7 @@ Brojanja su ograničena (milijun redova) i svaka provjera ima pet sekundi, pa se
 
 `db-cache-hit` je jedan broj: udio čitanja blokova posluženih iz `shared_buffers` od zadnjeg reseta statistike, za ovu bazu. Kumulativni je prosjek kroz cijeli život statistike, pa jednokratni hladni izvještaj od prije sat vremena i dalje ga povlači dolje sada - sam po sebi vam ne govori gotovo ništa. `db-cache-advisor` je verzija po kojoj vrijedi djelovati.
 
-`db-cache-advisor` javlja omjere pogodaka za heap, indekse i TOAST, pa tablice i indekse koji rade najviše fizičkih čitanja, `shared_buffers` naspram veličine podataka i provjeru zdravog razuma za `effective_cache_size`. Omjer ispod ~99% važan je samo ako su promašaji koncentrirani - jedna hladna izvještajna tablica čitana jednom dnevno ne vrijedi ugađanja. Djelujte po popisu vrućih objekata, ne po gornjem broju.
+`db-cache-advisor` javlja omjere pogodaka za heap, indekse i TOAST, pa tablice i indekse koji rade najviše fizičkih čitanja, `shared_buffers` naspram veličine podataka i provjeru zdravog razuma za `effective_cache_size`. Omjer ispod ~99% važan je samo ako su promašaji koncentrirani - jedna hladna izvještajna tablica čitana jednom dnevno ne vrijedi ugađanja. Djelujte po popisu vrućih objekata, ne po gornjem broju. Gornji omjer ocjenjuje se tek kad je njegov sloj od zadnjeg resetiranja statistike prošao 100.000 blokova, isti prag kao red cachea u pregledu zdravlja; ispod toga savjetnik umjesto ocjene daje broj blokova. Tablica ili indeks ulazi u popis vrućih objekata od 10.000 blokova.
 
 `db-index-advisor` nalazi tablice s visokim udjelom sekvencijalnih pretraga i popisuje kandidate stupaca iz predikata u `pg_stat_statements`, uključujući praznine vodećeg stupca u postojećim indeksima i strane ključeve bez pokrivnog indeksa. Za svaki napiše `CREATE INDEX`. Dvije zamke: mala tablica se i treba sekvencijalno pretraživati, pa ignorirajte kandidate ispod nekoliko tisuća redaka; i svaki indeks je trošak pri pisanju, pa dodajte onaj koji vrući upit treba, ne sve. Da procijenite određeni indeks prije gradnje, koristite probu indeksa (odjeljak 6.5.5), koja ga isplanira s HypoPG-om.
 
@@ -1732,6 +1736,47 @@ Lampice alarma u zaglavlju ocjenjuju se iz istog odgovora svakih pet sekundi. Sv
 - **LISTEN/NOTIFY red:** upozorenje na 10% maksimuma reda ili 512 MB, kritično na 50% ili 4 GB, što prije dođe. Lampica se prikazuje gdje netko sluša (ili red već nešto drži); vodi na *Tablice redova i LISTEN/NOTIFY*, koja imenuje sesije koje slušaju.
 
 Kritični alarm otvara prozor koji traži potvrdu (zapisanu u revizijski log) i može se staviti na popis zadataka; upozorenje je lampica i obavijest. Pitanje prije kritičnog prozora može se isključiti u Postavkama.
+
+### 5.4.3 Pregled uživo {#live-overview}
+
+**Konekcije i upiti > Pregled uživo** (i u izborniku desnog klika na vezu) prikazuje server onako
+kako kroz njega teče posao: sesije, memoriju u kojoj rade (shared buffers i radnu memoriju kad se
+sortiranje ili hash prelije u privremene datoteke), pozadinske procese (WAL, checkpointer,
+autovacuum, replikacija) i pohranu (baza, replikacijski slotovi, starost najstarijeg ID-a
+transakcije), sa svime što teče između njih u sekundi, na što sesije čekaju u ovom trenutku i u koje
+se tablice piše.
+
+Čita ono što čita Nadzorna ploča, jednom svakih pet sekundi dok je njegova kartica sprijeda, i ne
+pita server ništa svoje. Stopa je razlika između dva čitanja, pa prvo čitanje kaže *mjerim…*; reset
+statistike između dva čitanja za to čitanje ne daje stopu. Iznuđeni checkpointi broje se od zadnjeg
+reseta statistike.
+
+**Traka na vrhu** kaže što pregled radi: *Uživo* s kružićem koji se puni do sljedećeg čitanja,
+*Čitam…* dok čitanje traje, *Pauzirano* ili grešku koju je server vratio. **Osvježi sada** čita
+odmah, **Pauza** zaustavlja čitanja i kretanje (brojke ostaju kakve su bile), a **Svakih** postavlja
+interval: 2, 5, 10 ili 30 sekundi, i pamti ga za sljedeći put. Skrivena kartica ne čita ništa.
+
+**Tokovi** između dijelova nacrtani su kao mali dijagram: kartica za svaki dio s jednom brojkom
+(aktivne sesije, udio nađen u memoriji, autovacuum workeri, veličina baze), a između njih tanke
+linije sa sitnom strelicom: traženi blokovi od Sesija do Memorije, WAL od Memorije do pozadinskih
+procesa, ono što se zapisuje na disk i blokovi učitani iz Pohrane. Linija je to deblja što je tok
+veći, crtice po njoj teku jednako brzo (na logaritamskoj ljestvici), siva je i stoji kad ništa ne
+teče, a brojka je ispisana iznad nje. Ispod glavne brojke dijela **mali graf** pokazuje njena zadnja
+čitanja (šezdeset: pet minuta uz pet sekundi). U uskom pregledu svaki dio dobiva svoj red s tokom
+koji iz njega izlazi. Njena brzina prati tok kroz otprilike četvrt minute, pa kratko čitanje
+(otvaranje, Osvježi sada), čiji su vlastiti upiti većina onoga što miran server radi, ne čini da
+skoči.
+
+Kretanje je jeftino: crtice rade deset malih koraka u sekundi dok prozor ima fokus i dva dok ga ima
+drugi prozor, samo dok je pregled sprijeda, uživo i nešto teče, a nijedan kad sustav traži smanjeno
+kretanje (linije tada stoje, a njihova debljina i dalje kaže koliko teče).
+
+Vrijednost preko svoje granice obojena je žuto ili crveno i na prelazak mišem kaže svoje pravilo.
+Granice su iste kao na Nadzornoj ploči, pa njih dvije nikad ne ocjenjuju isti server različito, uz
+jednu razliku: omjer pogodaka u cacheu ocjenjuje se samo dok se traži barem 1.000 blokova u sekundi,
+jer omjer nad šačicom čitanja ne govori ništa. Klik na dio otvara provjeru ili pogled koji govori
+više (Shared buffers otvara Omjer pogodaka predmemorije, Sesije pogled sesija); postavke koje čekaju
+restart vide se u gornjem retku i otvaraju provjeru postavki.
 
 ### 5.5 Održavanje
 
