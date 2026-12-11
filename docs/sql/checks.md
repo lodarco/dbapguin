@@ -1,6 +1,6 @@
 # Checks
 
-[All parts](README.md) · 419 statements
+[All parts](README.md) · 418 statements
 
 ## checks/actual_plans.py
 
@@ -579,7 +579,7 @@ SELECT
 FROM pg_statio_user_tables
 ```
 
-`run_cache_advisor_check` line 223
+`run_cache_advisor_check` line 222
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",
@@ -593,7 +593,7 @@ ORDER BY heap_blks_read DESC
 LIMIT 25
 ```
 
-`run_cache_advisor_check` line 236
+`run_cache_advisor_check` line 235
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",
@@ -608,7 +608,7 @@ ORDER BY idx_blks_read DESC
 LIMIT 25
 ```
 
-`run_cache_advisor_check` line 250
+`run_cache_advisor_check` line 249
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",
@@ -628,7 +628,7 @@ LIMIT 25
 REINDEX CONCURRENTLY may compact bloat (does not block writes; takes 2x disk).
 ```
 
-`run_cache_advisor_check` line 371
+`run_cache_advisor_check` line 370
 
 ```sql
 WITH bufs AS (
@@ -657,7 +657,7 @@ SELECT n.nspname AS schema,
  LIMIT 30
 ```
 
-**action** - `run_cache_advisor_check` line 416
+`run_cache_advisor_check` line 415
 
 ```sql
 CREATE EXTENSION pg_buffercache;  -- low overhead, read-only superuser view
@@ -865,7 +865,7 @@ SELECT (pg_stat_file(%s)).size AS sz
 SELECT pg_read_file(%s, %s, %s) AS content
 ```
 
-**next_step** - `run_errors_check` line 297
+`run_errors_check` line 297
 
 ```sql
 GRANT pg_read_server_files TO <role>; or run as superuser
@@ -2029,13 +2029,13 @@ SELECT rolname FROM pg_roles
                             ORDER BY rolname
 ```
 
-`run_ownership_check` line 160
+`run_ownership_check` line 161
 
 ```sql
 SELECT pg_get_userbyid(datdba) AS o FROM pg_database WHERE datname = current_database()
 ```
 
-`run_ownership_check` line 167
+`run_ownership_check` line 168
 
 ```sql
 SELECT
@@ -2050,7 +2050,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname
 ```
 
-**sql** - `run_ownership_check` line 186
+**sql** - `run_ownership_check` line 187
 
 ```sql
 SELECT
@@ -2074,7 +2074,7 @@ WHERE c.relkind IN ('r','v','m','f','p')
 ORDER BY n.nspname, c.relname
 ```
 
-**sql** - `run_ownership_check` line 220
+**sql** - `run_ownership_check` line 221
 
 ```sql
 SELECT
@@ -2099,7 +2099,7 @@ WHERE c.relkind = 'S'
 ORDER BY n.nspname, c.relname
 ```
 
-**sql** - `run_ownership_check` line 264
+**sql** - `run_ownership_check` line 265
 
 ```sql
 SELECT
@@ -2119,7 +2119,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname, p.proname
 ```
 
-**sql** - `run_ownership_check` line 295
+**sql** - `run_ownership_check` line 296
 
 ```sql
 SELECT
@@ -2141,7 +2141,7 @@ WHERE {_OWNED_TYPE}
 ORDER BY n.nspname, t.typname
 ```
 
-**sql_extra** - `run_ownership_check` line 342
+**sql_extra** - `run_ownership_check` line 343
 
 ```sql
 SELECT n.nspname AS schema,
@@ -2157,7 +2157,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname, x.{name_col}
 ```
 
-**sql_ext** - `run_ownership_check` line 375
+**sql_ext** - `run_ownership_check` line 376
 
 ```sql
 SELECT n.nspname AS schema, s.stxname AS name,
@@ -2171,7 +2171,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname, s.stxname
 ```
 
-`run_ownership_check` line 399
+`run_ownership_check` line 400
 
 ```sql
 SELECT n.nspname AS schema, c.relname AS "table",
@@ -2195,7 +2195,7 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname, c.relname, p.polname
 ```
 
-`run_ownership_check` line 453
+`run_ownership_check` line 454
 
 ```sql
 SELECT w.fdwname AS name, pg_get_userbyid(w.fdwowner) AS owner
@@ -2204,7 +2204,7 @@ WHERE {_not_of_an_extension('pg_foreign_data_wrapper', 'w')}
 ORDER BY w.fdwname
 ```
 
-`run_ownership_check` line 458
+`run_ownership_check` line 459
 
 ```sql
 SELECT srvname AS name, srvtype AS type, srvversion AS version,
@@ -2214,7 +2214,7 @@ SELECT srvname AS name, srvtype AS type, srvversion AS version,
 FROM pg_foreign_server s ORDER BY srvname
 ```
 
-`run_ownership_check` line 464
+`run_ownership_check` line 465
 
 ```sql
 SELECT l.lanname AS name, pg_get_userbyid(l.lanowner) AS owner,
@@ -2225,7 +2225,7 @@ WHERE (l.lanispl OR l.lanname NOT IN ('internal','c','sql'))
 ORDER BY l.lanname
 ```
 
-`run_ownership_check` line 472
+`run_ownership_check` line 473
 
 ```sql
 SELECT pubname AS name, pg_get_userbyid(pubowner) AS owner,
@@ -2234,7 +2234,7 @@ SELECT pubname AS name, pg_get_userbyid(pubowner) AS owner,
 FROM pg_publication ORDER BY pubname
 ```
 
-`run_ownership_check` line 480
+`run_ownership_check` line 481
 
 ```sql
 SELECT subname AS name, pg_get_userbyid(subowner) AS owner,
@@ -2244,7 +2244,7 @@ WHERE subdbid = (SELECT oid FROM pg_database WHERE datname = current_database())
 ORDER BY subname
 ```
 
-`run_ownership_check` line 487
+`run_ownership_check` line 488
 
 ```sql
 SELECT evtname AS name, pg_get_userbyid(evtowner) AS owner, evtevent AS event,
@@ -2252,7 +2252,7 @@ SELECT evtname AS name, pg_get_userbyid(evtowner) AS owner, evtevent AS event,
 FROM pg_event_trigger ORDER BY evtname
 ```
 
-`run_ownership_check` line 492
+`run_ownership_check` line 493
 
 ```sql
 SELECT e.extname AS name, pg_get_userbyid(e.extowner) AS owner,
@@ -2264,14 +2264,14 @@ FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace
 ORDER BY e.extname
 ```
 
-`run_ownership_check` line 501
+`run_ownership_check` line 502
 
 ```sql
 SELECT pg_get_userbyid(lomowner) AS owner, count(*)::int AS large_objects
 FROM pg_largeobject_metadata GROUP BY lomowner ORDER BY 2 DESC, 1
 ```
 
-`run_ownership_check` line 504
+`run_ownership_check` line 505
 
 ```sql
 SELECT d.datname AS database, pg_get_userbyid(d.datdba) AS owner,
@@ -2280,14 +2280,14 @@ FROM pg_database d WHERE NOT d.datistemplate OR d.datname = current_database()
 ORDER BY d.datname
 ```
 
-`run_ownership_check` line 509
+`run_ownership_check` line 510
 
 ```sql
 SELECT spcname AS tablespace, pg_get_userbyid(spcowner) AS owner
 FROM pg_tablespace WHERE spcname !~ '^pg_' ORDER BY spcname
 ```
 
-`run_ownership_check` line 512
+`run_ownership_check` line 513
 
 ```sql
 SELECT pg_get_userbyid(s.refobjid) AS owner, d.datname AS database, count(*)::int AS objects
@@ -2298,7 +2298,7 @@ WHERE s.refclassid = 'pg_authid'::regclass AND s.deptype = 'o'
 GROUP BY s.refobjid, d.datname ORDER BY 1, 2
 ```
 
-`run_ownership_check` line 551
+`run_ownership_check` line 552
 
 ```sql
 WITH all_owned AS (
@@ -2340,7 +2340,7 @@ GROUP BY owner, kind
 ORDER BY owner, kind
 ```
 
-**sql** - `run_ownership_check` line 608
+**sql** - `run_ownership_check` line 609
 
 ```sql
 SELECT
@@ -2364,7 +2364,7 @@ WHERE c.relkind IN ('r','p','v','m','S')
 ORDER BY n.nspname, c.relname
 ```
 
-`run_ownership_check` line 664
+`run_ownership_check` line 665
 
 ```sql
 SELECT pg_get_userbyid(c.relowner) AS owner,
@@ -2383,7 +2383,7 @@ GROUP BY ro.rolname, c.relowner
 ORDER BY n DESC
 ```
 
-`run_ownership_check` line 693
+`run_ownership_check` line 694
 
 ```sql
 SELECT pg_get_userbyid(p.proowner) AS owner,
@@ -2402,13 +2402,7 @@ GROUP BY p.proowner, ro.rolname
 ORDER BY n_total DESC
 ```
 
-`run_ownership_check` line 712
-
-```sql
-SECURITY DEFINER routine(s) in scope owned by superuser '
-```
-
-`run_ownership_check` line 727
+`run_ownership_check` line 728
 
 ```sql
 SELECT n.nspname AS schema,
@@ -2425,7 +2419,7 @@ WHERE c.relkind IN ('r','p','v','m','S','f')
 ORDER BY n.nspname, c.relname
 ```
 
-`run_ownership_check` line 757
+`run_ownership_check` line 758
 
 ```sql
 SELECT pg_get_userbyid(n.nspowner) AS owner,
@@ -2435,7 +2429,7 @@ JOIN pg_roles r ON r.oid = n.nspowner
 WHERE n.nspname = 'public'
 ```
 
-`run_ownership_check` line 780
+`run_ownership_check` line 781
 
 ```sql
 SELECT n.nspname AS schema,
@@ -2453,7 +2447,7 @@ ORDER BY count(DISTINCT c.relowner) DESC
 LIMIT 20
 ```
 
-`run_ownership_check` line 807
+`run_ownership_check` line 808
 
 ```sql
 SELECT ro.rolname AS owner, to_char(ro.rolvaliduntil, 'YYYY-MM-DD') AS until,
@@ -2497,7 +2491,7 @@ ORDER BY 1
 LIMIT 50
 ```
 
-`run_ownership_check` line 877
+`run_ownership_check` line 876
 
 ```sql
 SELECT n.nspname || '.' || c.relname AS partition, pg_get_userbyid(c.relowner) AS owner,
@@ -2515,13 +2509,13 @@ ORDER BY 3, 1
 LIMIT 50
 ```
 
-`run_ownership_check` line 896
+`run_ownership_check` line 894
 
 ```sql
 ALTER TABLE {r['partition']} OWNER TO {r['parent_owner']}
 ```
 
-`run_ownership_check` line 904
+`run_ownership_check` line 902
 
 ```sql
 SELECT ro.rolname AS owner, count(*) AS n,
@@ -2540,7 +2534,7 @@ ORDER BY count(*) DESC
 LIMIT 20
 ```
 
-`run_ownership_check` line 950
+`run_ownership_check` line 948
 
 ```sql
 SELECT o.rolname AS owner, o.rolcanlogin AS can_login, o.rolsuper AS is_superuser,
@@ -2562,7 +2556,7 @@ WHERE o.rolname = ANY(%s)
 ORDER BY o.rolname
 ```
 
-`run_ownership_check` line 980
+`run_ownership_check` line 978
 
 ```sql
 SELECT pg_get_userbyid(d.defaclrole) AS owner,
@@ -2786,7 +2780,7 @@ SELECT avg_leaf_density, leaf_fragmentation, leaf_pages, internal_pages, deleted
 SELECT current_setting('max_prepared_transactions')::int AS m
 ```
 
-`run_prepared_xacts_check` line 53
+`run_prepared_xacts_check` line 52
 
 ```sql
 SELECT gid,
@@ -2801,7 +2795,7 @@ SELECT gid,
  ORDER BY prepared
 ```
 
-`run_prepared_xacts_check` line 92
+`run_prepared_xacts_check` line 91
 
 ```sql
 SELECT px.gid,
@@ -2822,19 +2816,19 @@ SELECT px.gid,
 
 ## checks/query_history.py
 
-`run_query_history_check` line 113
+`run_query_history_check` line 111
 
 ```sql
 SELECT count(*) AS n FROM {_pss}
 ```
 
-`run_query_history_check` line 134
+`run_query_history_check` line 132
 
 ```sql
 SELECT stats_reset FROM pg_stat_database WHERE datname = current_database()
 ```
 
-`run_query_history_check` line 192
+`run_query_history_check` line 190
 
 ```sql
 SELECT s.queryid::text AS query_id,
@@ -2853,13 +2847,13 @@ SELECT s.queryid::text AS query_id,
  LIMIT %s
 ```
 
-`run_query_history_check` line 276
+`run_query_history_check` line 274
 
 ```sql
 SHOW server_version_num
 ```
 
-`run_query_history_check` line 304
+`run_query_history_check` line 302
 
 ```sql
 EXPLAIN ({opts}) {q}
@@ -3116,7 +3110,7 @@ WHERE c.relkind IN ('r', 'p')
 ORDER BY n.nspname, c.relname
 ```
 
-`run_replica_identity_check` line 135
+`run_replica_identity_check` line 130
 
 ```sql
 SELECT n.nspname                                           AS schema,
@@ -3890,7 +3884,7 @@ ORDER BY m.rolname, g.rolname
 SELECT current_user, current_database()
 ```
 
-`run_roles_list_check` line 395
+`run_roles_list_check` line 401
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3899,7 +3893,7 @@ WHERE rolsuper = true AND rolcanlogin = true
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 417
+`run_roles_list_check` line 423
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3908,7 +3902,7 @@ WHERE rolbypassrls = true AND rolsuper = false
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 436
+`run_roles_list_check` line 442
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3917,7 +3911,7 @@ WHERE rolcreaterole = true AND rolsuper = false
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 454
+`run_roles_list_check` line 460
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3929,7 +3923,7 @@ WHERE rolcanlogin = true
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 485
+`run_roles_list_check` line 491
 
 ```sql
 SELECT rolname,
@@ -3942,14 +3936,14 @@ WHERE rolcanlogin = true
 ORDER BY rolvaliduntil
 ```
 
-`run_roles_list_check` line 508
+`run_roles_list_check` line 514
 
 ```sql
 SELECT coalesce((SELECT setting::bigint FROM pg_settings
                   WHERE name = 'password_expiration_warning_threshold'), 604800) AS s
 ```
 
-`run_roles_list_check` line 513
+`run_roles_list_check` line 519
 
 ```sql
 SELECT rolname, to_char(rolvaliduntil, 'YYYY-MM-DD HH24:MI') AS expires_at
@@ -3962,13 +3956,13 @@ WHERE rolcanlogin = true
 ORDER BY rolvaliduntil
 ```
 
-`run_roles_list_check` line 526
+`run_roles_list_check` line 532
 
 ```sql
 ALTER ROLE ... VALID UNTIL '...' (or set a new password) before it lapses and the login stops working
 ```
 
-`run_roles_list_check` line 538
+`run_roles_list_check` line 544
 
 ```sql
 SELECT m.rolname AS member, min(g.rolname) AS su
@@ -3978,13 +3972,13 @@ WHERE NOT m.rolsuper AND m.rolname !~ '^pg_'
 GROUP BY m.rolname ORDER BY m.rolname
 ```
 
-`run_roles_list_check` line 547
+`run_roles_list_check` line 553
 
 ```sql
-SET ROLE {r['su']} makes its session a superuser, and its membership allows that
+SET ROLE {p1} makes its session a superuser, and its membership allows that
 ```
 
-`run_roles_list_check` line 558
+`run_roles_list_check` line 564
 
 ```sql
 WITH owners AS (
@@ -4004,7 +3998,7 @@ JOIN pg_roles m ON m.oid <> o.oid AND m.rolcanlogin AND NOT m.rolsuper
 ORDER BY m.rolname, o.rolname
 ```
 
-`run_roles_list_check` line 607
+`run_roles_list_check` line 613
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -4014,7 +4008,7 @@ WHERE rolreplication = true AND rolcanlogin = true
 ORDER BY rolname
 ```
 
-`run_roles_list_check` line 626
+`run_roles_list_check` line 632
 
 ```sql
 SELECT d.datname
@@ -4024,13 +4018,13 @@ WHERE d.datistemplate = false
 ORDER BY d.datname
 ```
 
-`run_roles_list_check` line 639
+`run_roles_list_check` line 645
 
 ```sql
 REVOKE CONNECT ON DATABASE x FROM PUBLIC; then GRANT to specific roles
 ```
 
-`run_roles_list_check` line 650
+`run_roles_list_check` line 656
 
 ```sql
 SELECT n.nspname
@@ -4041,13 +4035,13 @@ WHERE n.nspname NOT LIKE 'pg_%%'
 ORDER BY n.nspname
 ```
 
-`run_roles_list_check` line 663
+`run_roles_list_check` line 669
 
 ```sql
 REVOKE CREATE ON SCHEMA {s} FROM PUBLIC;
 ```
 
-`run_roles_list_check` line 672
+`run_roles_list_check` line 678
 
 ```sql
 SELECT n.nspname AS schema,
@@ -4065,7 +4059,7 @@ ORDER BY n.nspname, p.proname
 LIMIT 20
 ```
 
-`run_roles_list_check` line 691
+`run_roles_list_check` line 697
 
 ```sql
 REVOKE EXECUTE ... FROM PUBLIC and grant only to the roles that need it; pin search_path in the function body
@@ -4424,37 +4418,37 @@ SELECT pg_has_role(current_user, %s, 'USAGE') AS ok
 SELECT rolsuper FROM pg_roles WHERE rolname = current_user
 ```
 
-`run_setup_advisor_check.spl_fix` line 253
+`run_setup_advisor_check.spl_fix` line 252
 
 ```sql
-ALTER SYSTEM SET shared_preload_libraries = {guc_value_sql('shared_preload_libraries', new)}; then RESTART the cluster (this GUC is postmaster-only).
+ALTER SYSTEM SET shared_preload_libraries = {p1}; then RESTART the cluster (this GUC is postmaster-only).
 ```
 
-`run_setup_advisor_check` line 267
+`run_setup_advisor_check` line 265
 
 ```sql
 CREATE EXTENSION pg_stat_statements;
 ```
 
-`run_setup_advisor_check` line 378
+`run_setup_advisor_check` line 368
 
 ```sql
 CREATE EXTENSION pg_buffercache;
 ```
 
-`run_setup_advisor_check` line 392
+`run_setup_advisor_check` line 382
 
 ```sql
 CREATE EXTENSION pg_repack; (requires superuser). Also install the pg_repack client binary on the host running DBApguin.
 ```
 
-`run_setup_advisor_check` line 430
+`run_setup_advisor_check` line 413
 
 ```sql
 GRANT pg_read_server_files TO <role>;  -- or connect as a superuser.
 ```
 
-`run_setup_advisor_check` line 499
+`run_setup_advisor_check` line 478
 
 ```sql
 GRANT pg_monitor TO <your_role>;  -- includes pg_read_all_stats, pg_read_all_settings.
@@ -4684,7 +4678,7 @@ SELECT name,
                 'temp_tablespaces', 'log_temp_files')
 ```
 
-`(module)` line 430
+`spill_causes` line 420
 
 ```sql
 CREATE INDEX, REINDEX, CLUSTER, ALTER TABLE rewrites and VACUUM are bounded by maintenance_work_mem, never by work_mem. A spill during an index build is not a work_mem problem and raising work_mem does nothing for it.
@@ -4965,25 +4959,25 @@ ORDER BY GREATEST(s.n_dead_tup, s.n_mod_since_analyze) DESC NULLS LAST
 LIMIT 200
 ```
 
-**alter_recommended** - `run_vacuum_check` line 584
+**alter_recommended** - `run_vacuum_check` line 567
 
 ```sql
 ALTER TABLE {fq} SET ({kv_pairs});
 ```
 
-**alter_reset** - `run_vacuum_check` line 585
+**alter_reset** - `run_vacuum_check` line 568
 
 ```sql
 ALTER TABLE {fq} RESET ({', '.join(recommended.keys())});
 ```
 
-**measure** - `run_vacuum_check` line 699
+`run_vacuum_check` line 680
 
 ```sql
 cluster WAL (pg_stat_wal)
 ```
 
-`run_vacuum_check` line 820
+`run_vacuum_check` line 797
 
 ```sql
 SELECT schemaname AS schema, relname AS "table",

@@ -93,8 +93,13 @@ opened on a new port takes the copy in once.
 
 Each start, the application also makes a random key that only its own window
 is given, and the window keeps it as a cookie, so that the interface is served
-to that window and to nothing else on the computer. The key is new every time
-the application starts and says nothing about you or the computer.
+to that window and to nothing else on the computer. Since version 1.0.15 the
+backend answers every request the same way: without that key another program,
+or another account of the same computer, is refused, and cannot read your
+saved connections through it. One answer is given without the key, because
+it is asked before there is a window: the version and process number of the
+backend (so that a second start can say that DBApguin is already running). The key is new every time the application starts and says
+nothing about you or the computer.
 
 You can delete any of these. The application recreates what it needs.
 
