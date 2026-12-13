@@ -1,10 +1,35 @@
 # The rest of the app
 
-[All parts](README.md) · 810 statements
+[All parts](README.md) · 811 statements
 
 ## app.py
 
-**a** - `_downgrade_check_sql` line 2059
+`_autovacuum_waiting_section` line 2055
+
+```sql
+WITH s AS (
+  SELECT current_setting('autovacuum_vacuum_threshold')::float8 AS thr,
+         current_setting('autovacuum_vacuum_scale_factor')::float8 AS sf)
+SELECT st.schemaname || '.' || st.relname AS "table",
+       st.n_dead_tup AS dead_rows,
+       round(coalesce(r.opt_thr, s.thr) + coalesce(r.opt_sf, s.sf) * greatest(c.reltuples, 0))::bigint AS vacuum_at,
+       CASE WHEN r.off THEN 'off' ELSE 'due' END AS _state,
+       date_trunc('second', greatest(st.last_autovacuum, st.last_vacuum)) AS last_vacuum
+FROM pg_stat_user_tables st
+JOIN pg_class c ON c.oid = st.relid
+CROSS JOIN s
+CROSS JOIN LATERAL (
+  SELECT max(CASE WHEN split_part(o, '=', 1) = 'autovacuum_vacuum_threshold' THEN split_part(o, '=', 2)::float8 END) AS opt_thr,
+         max(CASE WHEN split_part(o, '=', 1) = 'autovacuum_vacuum_scale_factor' THEN split_part(o, '=', 2)::float8 END) AS opt_sf,
+         coalesce(bool_or(lower(o) IN ('autovacuum_enabled=false', 'autovacuum_enabled=off',
+                                       'autovacuum_enabled=0', 'autovacuum_enabled=no')), false) AS off
+  FROM unnest(coalesce(c.reloptions, '{}'::text[])) o) r
+WHERE r.off OR st.n_dead_tup > coalesce(r.opt_thr, s.thr) + coalesce(r.opt_sf, s.sf) * greatest(c.reltuples, 0)
+ORDER BY r.off DESC, pg_total_relation_size(st.relid) DESC
+LIMIT 50
+```
+
+**a** - `_downgrade_check_sql` line 2155
 
 ```sql
 SELECT unnest(pg_blocking_pids(waiting.pid))
@@ -12,7 +37,7 @@ FROM pg_locks waiting
 WHERE NOT waiting.granted
 ```
 
-`_downgrade_check_sql` line 2064
+`_downgrade_check_sql` line 2160
 
 ```sql
 SELECT blocking.pid
@@ -23,7 +48,7 @@ JOIN pg_locks waiting ON blocking.relation = waiting.relation
     AND blocking.pid <> waiting.pid
 ```
 
-**sql** - `_replication_sql_94` line 2112
+**sql** - `_replication_sql_94` line 2208
 
 ```sql
 SELECT r.pid,
@@ -44,7 +69,7 @@ SELECT r.pid,
           DESC NULLS LAST, r.application_name
 ```
 
-**sql** - `_connections_sql_pre96` line 2138
+**sql** - `_connections_sql_pre96` line 2234
 
 ```sql
 SELECT state,
@@ -57,7 +82,7 @@ GROUP BY state, waiting
 ORDER BY connections DESC
 ```
 
-**sql** - `_long_queries_sql` line 2157
+**sql** - `_long_queries_sql` line 2253
 
 ```sql
 SELECT pid,
@@ -73,7 +98,7 @@ WHERE state = 'active'
 ORDER BY duration DESC
 ```
 
-**sql** - `_sizes_sql_pre10` line 2181
+**sql** - `_sizes_sql_pre10` line 2277
 
 ```sql
 SELECT d.datname                                          AS database,
@@ -93,7 +118,7 @@ WHERE d.datistemplate = false
 ORDER BY pg_database_size(d.datname) DESC
 ```
 
-`_lock_stats_section` line 2222
+`_lock_stats_section` line 2318
 
 ```sql
 SELECT locktype, waits, round(wait_time::numeric, 1) AS wait_time_ms,
@@ -102,37 +127,37 @@ SELECT locktype, waits, round(wait_time::numeric, 1) AS wait_time_ms,
  ORDER BY wait_time DESC, waits DESC, fastpath_exceeded DESC
 ```
 
-`run_db_check` line 2453
+`run_db_check` line 2560
 
 ```sql
 SET application_name = %s
 ```
 
-`run_db_check` line 2454
+`run_db_check` line 2561
 
 ```sql
 SELECT pg_backend_pid() AS pid
 ```
 
-`run_db_check` line 2510
+`run_db_check` line 2617
 
 ```sql
 SELECT count(*) AS n FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND query = '<insufficient privilege>'
 ```
 
-`run_db_check` line 2614
+`run_db_check` line 2721
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`run_db_check` line 2642
+`run_db_check` line 2749
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`_move_summary` line 2974
+`_move_summary` line 3087
 
 ```sql
 SELECT
@@ -146,7 +171,7 @@ FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`_search_path_levels` line 3049
+`_search_path_levels` line 3162
 
 ```sql
 SELECT COALESCE(d.datname, '') AS datname, s.setconfig
@@ -156,7 +181,7 @@ SELECT COALESCE(d.datname, '') AS datname, s.setconfig
  WHERE r.rolname = %s
 ```
 
-`_search_path_levels` line 3074
+`_search_path_levels` line 3187
 
 ```sql
 SELECT s.setconfig
@@ -165,43 +190,43 @@ SELECT s.setconfig
  WHERE d.datname = %s AND s.setrole = 0
 ```
 
-`_search_path_levels` line 3094
+`_search_path_levels` line 3207
 
 ```sql
 SELECT boot_val FROM pg_settings WHERE name = 'search_path'
 ```
 
-`_apply_search_path` line 3173
+`_apply_search_path` line 3286
 
 ```sql
 ALTER ROLE {role} SET search_path TO
 ```
 
-`api_db_check_cancel` line 3449
+`api_db_check_cancel` line 3562
 
 ```sql
 SET statement_timeout = 5000
 ```
 
-`api_db_check_cancel` line 3451
+`api_db_check_cancel` line 3564
 
 ```sql
 SELECT {fn}(%s)
 ```
 
-`api_db_check_cancel` line 3456
+`api_db_check_cancel` line 3569
 
 ```sql
 SELECT pid, {fn}(pid) FROM pg_stat_activity WHERE application_name = %s AND pid <> pg_backend_pid()
 ```
 
-`api_db_check_cancel` line 3466
+`api_db_check_cancel` line 3579
 
 ```sql
 SELECT {fn}({', '.join((str(p) for p in signalled))})
 ```
 
-`_schema_extensions` line 3778
+`_schema_extensions` line 3891
 
 ```sql
 WITH owned AS (
@@ -233,13 +258,13 @@ SELECT e.extname AS name, e.extversion AS version,
  ORDER BY owned.n DESC, e.extname
 ```
 
-`_schema_extensions` line 3809
+`_schema_extensions` line 3922
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s;
 ```
 
-`_schema_extensions` line 3826
+`_schema_extensions` line 3939
 
 ```sql
 SELECT DISTINCT e.extname AS name, e.extversion AS version,
@@ -267,13 +292,13 @@ SELECT DISTINCT e.extname AS name, e.extversion AS version,
  ORDER BY 1
 ```
 
-`_schema_extensions` line 3857
+`_schema_extensions` line 3970
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s;
 ```
 
-`_schema_extension_config_tables` line 3889
+`_schema_extension_config_tables` line 4002
 
 ```sql
 SELECT e.extname                        AS extension,
@@ -290,25 +315,25 @@ SELECT e.extname                        AS extension,
  ORDER BY e.extname, n.nspname, c.relname
 ```
 
-`_schema_extension_config_tables` line 3922
+`_schema_extension_config_tables` line 4035
 
 ```sql
 SELECT count(*) AS n FROM %s %s
 ```
 
-`_schema_extension_config_tables` line 3934
+`_schema_extension_config_tables` line 4047
 
 ```sql
 SELECT * FROM %s %s;
 ```
 
-`_schema_extension_config_tables` line 3934
+`_schema_extension_config_tables` line 4047
 
 ```sql
 SELECT * FROM %s;
 ```
 
-`_schema_superuser_objects` line 3961
+`_schema_superuser_objects` line 4074
 
 ```sql
 SELECT p.proname AS name,
@@ -328,13 +353,13 @@ SELECT p.proname AS name,
  ORDER BY p.proname
 ```
 
-`_fetch_pg_files` line 4069
+`_fetch_pg_files` line 4182
 
 ```sql
 SELECT name, setting FROM pg_settings WHERE name = ANY(%s)
 ```
 
-`_detect_provider` line 4388
+`_detect_provider` line 4501
 
 ```sql
 SELECT
@@ -373,37 +398,37 @@ SELECT
                                                                             AS session_superuser
 ```
 
-`_hba_write_copy` line 4516
+`_hba_write_copy` line 4629
 
 ```sql
 COPY (SELECT nullif(l, '') FROM unnest(%s::text[])         WITH ORDINALITY t(l, n) ORDER BY n) TO %s (FORMAT csv, DELIMITER E'\x01', QUOTE E'\x02', ESCAPE E'\x02')
 ```
 
-`_hba_write_file_lines` line 4555
+`_hba_write_file_lines` line 4668
 
 ```sql
 SELECT lo_export(%s, %s)
 ```
 
-`_hba_write_file_lines` line 4556
+`_hba_write_file_lines` line 4669
 
 ```sql
 SELECT lo_unlink(%s)
 ```
 
-`_hba_write_file_lines` line 4564
+`_hba_write_file_lines` line 4677
 
 ```sql
 SELECT lo_unlink(%s)
 ```
 
-`_hba_peers` line 4605
+`_hba_peers` line 4718
 
 ```sql
 SELECT pg_is_in_recovery() AS rec
 ```
 
-`_hba_peers` line 4611
+`_hba_peers` line 4724
 
 ```sql
 SELECT COALESCE(host(client_addr), 'local') AS client,
@@ -412,7 +437,7 @@ SELECT COALESCE(host(client_addr), 'local') AS client,
   FROM pg_stat_replication
 ```
 
-`_hba_peers` line 4622
+`_hba_peers` line 4735
 
 ```sql
 SELECT slot_name, slot_type, active
@@ -420,13 +445,13 @@ SELECT slot_name, slot_type, active
  WHERE slot_type = 'physical'
 ```
 
-`_hba_list_backups` line 4643
+`_hba_list_backups` line 4756
 
 ```sql
 SELECT n.name AS name, (pg_stat_file(%s || '/' || n.name)).size AS size FROM pg_ls_dir(%s) AS n(name)
 ```
 
-`_hba_list_backups` line 4654
+`_hba_list_backups` line 4767
 
 ```sql
 SELECT pg_ls_dir(%s) AS name

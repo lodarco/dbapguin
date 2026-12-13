@@ -34,9 +34,8 @@ Settings, under Startup.
 Before starting the backend, the window makes one HTTP request to
 `/api/app/version` on that address to detect whether a copy is already
 running, so a second launch says so instead of starting a competing
-backend. It is a hand-written TCP request in the Rust shell
-(`shell/src/backend.rs`, `probe_version`), deliberately not an HTTP library;
-on macOS the launcher makes the same request. It never leaves your machine.
+backend. It is a hand-written TCP request in the window's own program,
+deliberately not an HTTP library; on macOS the launcher makes the same request. It never leaves your machine.
 
 The window is drawn by the operating system's own web engine: Microsoft Edge
 WebView2 on Windows, WebKitGTK on Linux, WebKit on macOS. DBApguin switches off
@@ -53,9 +52,11 @@ missing it says so and asks whether to continue, rather than downloading it.
 Two folders. The first is DBApguin's data directory:
 
 - **Windows** - `%APPDATA%\DBApguin\`
-- **Linux** - `~/.local/share/DBApguin/`, or the directory named by
-  `DBCHECKS_HOME`
+- **Linux** - `~/.local/share/DBApguin/`
 - **macOS** - `~/Library/Application Support/DBApguin/`
+
+On any of them the environment variable `DBCHECKS_HOME` names another
+directory instead.
 
 | File | Contents |
 |---|---|
@@ -85,8 +86,9 @@ The second is the window's own storage, kept by the web engine:
 - **macOS** - `~/.local/share/DBApguin/webview/`
 
 It holds what the interface remembers between runs: the SQL editor's history
-of the statements you ran, the open tabs and their layout, favourites and
-interface settings, and the engine's own cache. That storage belongs to the
+of the statements you ran, the open tabs and their layout (with the names of
+the databases each connection's server has), favourites and interface
+settings, and the engine's own cache. That storage belongs to the
 address the window opened, port included, so the window also keeps a copy of
 it - not the cache - in `window_state.json` in the data directory, and a window
 opened on a new port takes the copy in once.
@@ -187,8 +189,8 @@ plan can be is your PostgreSQL server's own log, where auto_explain writes it.
 DBApguin then reads that log **through the database connection you already
 have** (`pg_ls_logdir()` and `pg_read_file()`), only while you have the plan
 open, and only a bounded part of it: the log files that cover the report's
-time window, read from the end, at most 32 MB and 8 seconds per look
-(`src/checks/actual_plans.py`, `read_log_plans`). The Error watcher check
+time window, read from the end, at most 32 MB and 8 seconds per look. The
+Error watcher check
 reads the last 64 KB of the current log the same way.
 
 What is read is the server's log, so it can contain the text of statements

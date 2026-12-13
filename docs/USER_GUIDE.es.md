@@ -1,6 +1,6 @@
 # DBApguin - Guía de usuario
 
-**Para DBApguin 1.0.15**
+**Para DBApguin 1.0.16**
 
 *Esta guía se ha traducido del inglés con ayuda de IA. Si algo no está claro o difiere, prevalece el original en inglés (Ayuda → Guía de usuario, con la interfaz en inglés).*
 
@@ -4729,9 +4729,11 @@ Debería estar resuelto desde la compilación de junio de 2026. La aplicación s
 - Los archivos están en `<DBCHECKS_HOME>/audit/audit-YYYY-MM.jsonl`
 
 ### Dónde están los datos de la aplicación
-En Linux: `~/.local/share/DBApguin/`. Se sustituye con `DBCHECKS_HOME=/ruta .venv/bin/python launcher.py`.
+- Windows: `%APPDATA%\DBApguin\`
+- Linux: `~/.local/share/DBApguin/`
+- macOS: `~/Library/Application Support/DBApguin/`
 
-En Windows: por defecto la carpeta junto a `DBApguin.exe`.
+Para otra carpeta, defina la variable de entorno `DBCHECKS_HOME` con esa carpeta antes de iniciar DBApguin.
 
 ## 12. Referencia de archivos de datos
 

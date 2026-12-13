@@ -163,7 +163,7 @@ SELECT s.schemaname   AS schema,
        END AS note,
        d.stats_reset,
        CASE WHEN d.stats_reset IS NULL THEN 'never reset'
-            ELSE age(now(), d.stats_reset)::text END AS stats_age
+            ELSE date_trunc('second', now() - d.stats_reset)::text END AS stats_age
 FROM pg_stat_user_indexes s
 JOIN pg_index i        ON i.indexrelid = s.indexrelid
 -- contype filter is load-bearing: pg_constraint.conindid is also set on
@@ -365,7 +365,7 @@ SELECT n.nspname                                          AS schema,
        -- count. Without knowing when it was last refreshed the number
        -- means little, so its age travels with it.
        CASE WHEN max(r.analyzed) IS NULL THEN 'never analyzed'
-            ELSE age(now(), max(r.analyzed))::text END     AS stats_age
+            ELSE date_trunc('second', now() - max(r.analyzed))::text END     AS stats_age
 FROM rolled r
 JOIN pg_class c     ON c.oid = r.root_oid
 JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -417,10 +417,11 @@ SELECT schemaname AS schema,
             WHEN n_live_tup = 0 THEN ''
             ELSE round(100.0 * n_dead_tup / NULLIF(av_threshold, 0), 0)::text || '% of threshold'
        END AS autovacuum,
-       last_vacuum::text,
-       last_autovacuum::text,
-       last_analyze::text,
-       last_autoanalyze::text,
+       -- to the second (13.12.2026: 32 characters of microseconds and "+00")
+       to_char(last_vacuum, 'YYYY-MM-DD HH24:MI:SS') AS last_vacuum,
+       to_char(last_autovacuum, 'YYYY-MM-DD HH24:MI:SS') AS last_autovacuum,
+       to_char(last_analyze, 'YYYY-MM-DD HH24:MI:SS') AS last_analyze,
+       to_char(last_autoanalyze, 'YYYY-MM-DD HH24:MI:SS') AS last_autoanalyze,
        vacuum_count,
        autovacuum_count
 FROM eff
@@ -436,7 +437,7 @@ ORDER BY (av_enabled <> 'true') DESC,
 LIMIT 1000
 ```
 
-**db-cache-hit** - `(module)` line 416
+**db-cache-hit** - `(module)` line 417
 
 ```sql
 -- Counts index and TOAST blocks, not only heap. A table read entirely
@@ -474,7 +475,7 @@ ORDER BY heap_blks_read + COALESCE(idx_blks_read, 0)
 LIMIT 1000
 ```
 
-**db-schema-sizes** - `(module)` line 451
+**db-schema-sizes** - `(module)` line 452
 
 ```sql
 -- Between "Database sizes" and "Table sizes" there was nothing, so
@@ -572,7 +573,7 @@ SELECT c.schema                                            AS schema,
  ORDER BY COALESCE(a.total, 0) DESC, c.schema
 ```
 
-**db-sizes** - `(module)` line 546
+**db-sizes** - `(module)` line 547
 
 ```sql
 SELECT d.datname                                          AS database,
@@ -595,7 +596,7 @@ WHERE d.datistemplate = false
 ORDER BY pg_database_size(d.datname) DESC
 ```
 
-**db-conn-limits** - `(module)` line 608
+**db-conn-limits** - `(module)` line 609
 
 ```sql
 WITH s AS (
@@ -655,7 +656,7 @@ SELECT s.max_conn,
 FROM s, r, c, bg
 ```
 
-**db-replication** - `(module)` line 665
+**db-replication** - `(module)` line 666
 
 ```sql
 -- The lag columns below were all measured from sent_lsn, which only
@@ -702,7 +703,7 @@ ORDER BY pg_wal_lsn_diff(pg_current_wal_lsn(), r.replay_lsn) DESC NULLS LAST,
          r.application_name
 ```
 
-**db-settings** - `(module)` line 709
+**db-settings** - `(module)` line 710
 
 ```sql
 SELECT name,
@@ -725,7 +726,7 @@ WHERE name IN (
 ORDER BY category, name
 ```
 
-**db-index-sizes** - `(module)` line 738
+**db-index-sizes** - `(module)` line 739
 
 ```sql
 SELECT n.nspname || '.' || c.relname                      AS "table",

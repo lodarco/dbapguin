@@ -1,6 +1,6 @@
 # DBApguin - korisničke upute
 
-**Za DBApguin 1.0.15**
+**Za DBApguin 1.0.16**
 
 *Ove su upute prevedene s engleskog uz pomoć AI-a. Ako je nešto nejasno ili se razlikuje, mjerodavan je engleski izvornik (Pomoć → Korisničke upute, uz engleski jezik sučelja).*
 
@@ -4553,9 +4553,11 @@ Trebalo bi biti riješeno od builda iz lipnja 2026. Aplikacija se prisilno gasi 
 - Datoteke su u `<DBCHECKS_HOME>/audit/audit-YYYY-MM.jsonl`
 
 ### Gdje su podaci aplikacije
-Na Linuxu: `~/.local/share/DBApguin/`. Nadjačajte s `DBCHECKS_HOME=/putanja .venv/bin/python launcher.py`.
+- Windows: `%APPDATA%\DBApguin\`
+- Linux: `~/.local/share/DBApguin/`
+- macOS: `~/Library/Application Support/DBApguin/`
 
-Na Windowsima: po zadanom mapa uz `DBApguin.exe`.
+Za drugu mapu postavite varijablu okruženja `DBCHECKS_HOME` na tu mapu prije pokretanja DBApguina.
 
 ## 12. Pregled podatkovnih datoteka
 

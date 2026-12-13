@@ -1,6 +1,6 @@
 # DBApguin User Guide
 
-**For DBApguin 1.0.15**
+**For DBApguin 1.0.16**
 
 DBApguin is a desktop PostgreSQL DBA console. This guide covers every feature
 from a user's point of view, and ships with the application, so it always
@@ -4647,9 +4647,11 @@ Should be fixed as of the June 2026 build. The app force-exits 2 seconds after y
 - Files live under `<DBCHECKS_HOME>/audit/audit-YYYY-MM.jsonl`
 
 ### App data location
-On Linux: `~/.local/share/DBApguin/`. Override with `DBCHECKS_HOME=/path .venv/bin/python launcher.py`.
+- Windows: `%APPDATA%\DBApguin\`
+- Linux: `~/.local/share/DBApguin/`
+- macOS: `~/Library/Application Support/DBApguin/`
 
-On Windows: the folder next to `DBApguin.exe` by default.
+To keep the data in another folder, set the environment variable `DBCHECKS_HOME` to that folder before starting DBApguin.
 
 ## 12. Data files reference
 

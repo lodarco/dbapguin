@@ -1,6 +1,6 @@
 # Checks
 
-[All parts](README.md) · 418 statements
+[All parts](README.md) · 421 statements
 
 ## checks/actual_plans.py
 
@@ -446,7 +446,7 @@ SELECT extract(epoch FROM pg_postmaster_start_time())::bigint AS started,
 
 ## checks/bloat.py
 
-`run_bloat_indexes_check` line 136
+`run_bloat_indexes_check` line 145
 
 ```sql
 WITH {be.index_bloat_cte()}
@@ -676,7 +676,7 @@ SELECT num_timed                                              AS checkpoints_tim
        write_time                                             AS checkpoint_write_ms,
        sync_time                                              AS checkpoint_sync_ms,
        buffers_written                                        AS buffers_checkpoint,
-       stats_reset,
+       date_trunc('second', stats_reset) AS stats_reset,
        EXTRACT(EPOCH FROM (now() - stats_reset))::bigint      AS seconds_since_reset,
        CASE WHEN num_timed + num_requested > 0
             THEN round(EXTRACT(EPOCH FROM (now() - stats_reset))::numeric
@@ -696,7 +696,7 @@ SELECT checkpoints_timed,
        buffers_clean,
        buffers_backend,
        maxwritten_clean,
-       stats_reset,
+       date_trunc('second', stats_reset) AS stats_reset,
        EXTRACT(EPOCH FROM (now() - stats_reset))::bigint      AS seconds_since_reset,
        CASE WHEN checkpoints_timed + checkpoints_req > 0
             THEN round(EXTRACT(EPOCH FROM (now() - stats_reset))::numeric
@@ -722,7 +722,7 @@ SELECT setting::bigint *
   FROM pg_settings WHERE name='max_wal_size'
 ```
 
-`run_checkpoints_check` line 140
+`run_checkpoints_check` line 154
 
 ```sql
 SELECT wal_bytes, wal_fpi_bytes, wal_fpi, wal_records, stats_reset FROM pg_stat_wal
@@ -938,37 +938,37 @@ CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s
 
 ## checks/health.py
 
-`_wrap_hint` line 46
+`_wrap_hint` line 54
 
 ```sql
 VACUUM (FREEZE) the oldest tables in the oldest database - Vacuum status lists them with their xid age
 ```
 
-`run_health_check` line 209
+`run_health_check` line 217
 
 ```sql
 SELECT version() AS v
 ```
 
-`run_health_check` line 220
+`run_health_check` line 228
 
 ```sql
 SELECT to_regprocedure('aurora_version()') IS NOT NULL AS aurora
 ```
 
-`run_health_check` line 222
+`run_health_check` line 230
 
 ```sql
 SELECT aurora_version() AS v
 ```
 
-`run_health_check` line 230
+`run_health_check` line 238
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname='rds_superuser'
 ```
 
-`run_health_check` line 258
+`run_health_check` line 266
 
 ```sql
 SELECT name, setting, unit
@@ -986,7 +986,7 @@ WHERE name IN (
 )
 ```
 
-`run_health_check` line 299
+`run_health_check` line 307
 
 ```sql
 SELECT current_setting('max_connections')::int AS max_c,
@@ -997,7 +997,7 @@ SELECT current_setting('max_connections')::int AS max_c,
             AND state = 'active') AS active_n
 ```
 
-`run_health_check` line 319
+`run_health_check` line 327
 
 ```sql
 SELECT count(*) AS n,
@@ -1006,7 +1006,7 @@ FROM pg_stat_activity
 WHERE state = 'idle in transaction'
 ```
 
-`run_health_check` line 340
+`run_health_check` line 348
 
 ```sql
 SELECT count(*) AS n,
@@ -1016,7 +1016,7 @@ WHERE state = 'active'
   AND xact_start < now() - interval '5 minutes'
 ```
 
-`run_health_check` line 367
+`run_health_check` line 375
 
 ```sql
 SELECT count(DISTINCT w.pid) AS n
@@ -1036,7 +1036,7 @@ SELECT count(DISTINCT w.pid) AS n
  WHERE NOT w.granted AND h.granted AND w.pid <> pg_backend_pid()
 ```
 
-`run_health_check` line 385
+`run_health_check` line 393
 
 ```sql
 SELECT count(DISTINCT waiter.pid) AS n
@@ -1044,7 +1044,7 @@ FROM pg_stat_activity waiter
 WHERE pg_blocking_pids(waiter.pid) <> '{}'
 ```
 
-`run_health_check` line 405
+`run_health_check` line 413
 
 ```sql
 SELECT sum(blks_hit + blks_read) AS total,
@@ -1053,7 +1053,7 @@ SELECT sum(blks_hit + blks_read) AS total,
 FROM pg_stat_database
 ```
 
-`run_health_check` line 430
+`run_health_check` line 443
 
 ```sql
 SELECT application_name,
@@ -1063,7 +1063,7 @@ FROM pg_stat_replication
 ORDER BY lag_b DESC NULLS LAST
 ```
 
-`run_health_check` line 449
+`run_health_check` line 462
 
 ```sql
 SELECT application_name,
@@ -1072,7 +1072,7 @@ FROM pg_stat_replication
 ORDER BY lag_s DESC NULLS LAST
 ```
 
-`run_health_check` line 517
+`run_health_check` line 530
 
 ```sql
 SELECT schemaname, relname,
@@ -1085,18 +1085,6 @@ ORDER BY dead_pct DESC NULLS LAST
 LIMIT 5
 ```
 
-`run_health_check` line 535
-
-```sql
-VACUUM LAG (dead tuples)
-```
-
-`run_health_check` line 535
-
-```sql
-VACUUM LAG (dead tuples)
-```
-
 `run_health_check` line 548
 
 ```sql
@@ -1109,31 +1097,43 @@ VACUUM LAG (dead tuples)
 VACUUM LAG (dead tuples)
 ```
 
-`run_health_check` line 556
+`run_health_check` line 561
 
 ```sql
 VACUUM LAG (dead tuples)
 ```
 
-`run_health_check` line 556
+`run_health_check` line 561
 
 ```sql
 VACUUM LAG (dead tuples)
 ```
 
-`run_health_check` line 609
+`run_health_check` line 569
+
+```sql
+VACUUM LAG (dead tuples)
+```
+
+`run_health_check` line 569
+
+```sql
+VACUUM LAG (dead tuples)
+```
+
+`run_health_check` line 622
 
 ```sql
 VACUUM frees heap/TOAST for reuse; REPACK (CONCURRENTLY) returns it to the OS without blocking the table; REINDEX for an index
 ```
 
-`run_health_check` line 611
+`run_health_check` line 624
 
 ```sql
 VACUUM frees heap/TOAST for reuse; pg_repack or VACUUM FULL return it to the OS; REINDEX for an index
 ```
 
-`run_health_check` line 622
+`run_health_check` line 635
 
 ```sql
 SELECT schemaname, relname, n_dead_tup
@@ -1147,7 +1147,40 @@ WHERE n_dead_tup > 10000
 ORDER BY n_dead_tup DESC
 ```
 
-`run_health_check` line 657
+`run_health_check` line 668
+
+```sql
+SELECT n.nspname AS schemaname, c.relname,
+       pg_total_relation_size(c.oid) AS bytes,
+       greatest(c.reltuples, 0)::bigint AS est_rows
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'm', 'p')
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'
+  AND EXISTS (SELECT 1 FROM unnest(c.reloptions) o
+              WHERE lower(o) IN ('autovacuum_enabled=false', 'autovacuum_enabled=off',
+                                 'autovacuum_enabled=0', 'autovacuum_enabled=no'))
+ORDER BY pg_total_relation_size(c.oid) DESC
+```
+
+`run_health_check` line 681
+
+```sql
+SELECT current_setting('autovacuum') AS v
+```
+
+`run_health_check` line 708
+
+```sql
+SELECT schemaname, relname, n_mod_since_analyze, n_live_tup,
+       round(100.0 * n_mod_since_analyze / greatest(n_live_tup, 1))::bigint AS pct,
+       greatest(last_analyze, last_autoanalyze) AS last_an
+FROM pg_stat_user_tables
+WHERE n_mod_since_analyze >= %s
+  AND n_mod_since_analyze >= %s * greatest(n_live_tup, 1)
+ORDER BY n_mod_since_analyze::numeric / greatest(n_live_tup, 1) DESC
+```
+
+`run_health_check` line 743
 
 ```sql
 SELECT max(age(datfrozenxid))::bigint AS xid_age,
@@ -1156,13 +1189,13 @@ SELECT max(age(datfrozenxid))::bigint AS xid_age,
   FROM pg_database
 ```
 
-`run_health_check` line 669
+`run_health_check` line 755
 
 ```sql
 SELECT members_size FROM pg_get_multixact_stats()
 ```
 
-`run_health_check` line 751
+`run_health_check` line 837
 
 ```sql
 SELECT s.schemaname, s.relname, pg_relation_size(s.indexrelid) AS bytes
@@ -1185,7 +1218,7 @@ WHERE s.idx_scan = 0
 ORDER BY 3 DESC
 ```
 
-`run_health_check` line 772
+`run_health_check` line 858
 
 ```sql
 SELECT s.schemaname, s.relname, pg_relation_size(s.indexrelid) AS bytes
@@ -1198,25 +1231,25 @@ WHERE s.idx_scan = 0
 ORDER BY 3 DESC
 ```
 
-`run_health_check` line 899
+`run_health_check` line 985
 
 ```sql
 SELECT extname FROM pg_extension
 ```
 
-`run_health_check` line 905
+`run_health_check` line 991
 
 ```sql
 SELECT name FROM pg_available_extensions
 ```
 
-`run_health_check` line 914
+`run_health_check` line 1000
 
 ```sql
 SELECT setting AS s FROM pg_settings WHERE name = 'shared_preload_libraries'
 ```
 
-`run_health_check` line 998
+`run_health_check` line 1084
 
 ```sql
 SELECT coalesce(usename,'?') AS user,
@@ -1229,26 +1262,26 @@ GROUP BY usename, application_name, client_addr
 ORDER BY n DESC LIMIT 8
 ```
 
-`run_health_check` line 1074
+`run_health_check` line 1160
 
 ```sql
 SELECT pid, usename AS user, application_name AS app,
        age(now(), xact_start) AS duration,
 ```
 
-`run_health_check` line 1171
+`run_health_check` line 1257
 
 ```sql
-SELECT datname,
+SELECT coalesce(datname, '(shared catalogs)') AS database,
        round(100.0 * blks_hit::numeric /
              nullif(blks_hit + blks_read, 0), 2) AS hit_pct,
-       pg_size_pretty(blks_read * 8192::bigint) AS proc_disk
+       pg_size_pretty(blks_read * current_setting('block_size')::bigint) AS read_from_disk
 FROM pg_stat_database
 WHERE blks_hit + blks_read > 0
 ORDER BY hit_pct ASC LIMIT 8
 ```
 
-`run_health_check` line 1201
+`run_health_check` line 1287
 
 ```sql
 SELECT application_name, client_addr::text AS client, state,
@@ -1261,7 +1294,7 @@ SELECT application_name, client_addr::text AS client, state,
  ORDER BY replay_location
 ```
 
-`run_health_check` line 1212
+`run_health_check` line 1298
 
 ```sql
 SELECT application_name, client_addr::text AS client, state,
@@ -1276,13 +1309,13 @@ FROM pg_stat_replication
 ORDER BY replay_lsn
 ```
 
-`run_health_check` line 1240
+`run_health_check` line 1326
 
 ```sql
 VACUUM LAG (dead tuples)
 ```
 
-`run_health_check` line 1242
+`run_health_check` line 1328
 
 ```sql
 SELECT schemaname AS schema, relname AS table_name,
@@ -1296,7 +1329,7 @@ WHERE n_live_tup + n_dead_tup > 1000
 ORDER BY dead_pct DESC NULLS LAST LIMIT 10
 ```
 
-`run_health_check` line 1304
+`run_health_check` line 1390
 
 ```sql
 SELECT s.schemaname AS schema, s.relname AS "table",
@@ -1320,19 +1353,19 @@ WHERE s.n_dead_tup > 10000
 ORDER BY s.n_dead_tup DESC LIMIT 10
 ```
 
-`run_health_check` line 1401
+`run_health_check` line 1487
 
 ```sql
 ALTER TABLE x ALTER COLUMN id TYPE bigint;
 ```
 
-`run_health_check` line 1402
+`run_health_check` line 1488
 
 ```sql
 ALTER SEQUENCE seq AS bigint MAXVALUE 9223372036854775807;
 ```
 
-`run_health_check` line 1433
+`run_health_check` line 1519
 
 ```sql
 SELECT s.schemaname AS schema, s.relname AS "table",
@@ -1387,13 +1420,13 @@ WHERE s.idx_scan = 0
 ORDER BY pg_relation_size(s.indexrelid) DESC LIMIT 30
 ```
 
-`run_health_check` line 1512
+`run_health_check` line 1598
 
 ```sql
 DROP statements (CONCURRENTLY does not block the table):
 ```
 
-`run_health_check` line 1548
+`run_health_check` line 1634
 
 ```sql
 SELECT application_name, client_addr::text AS client, state, sync_state, sync_priority FROM pg_stat_replication ORDER BY sync_priority, application_name
@@ -3725,13 +3758,13 @@ SET ROLE {p0} makes the target's session a superuser, and its membership allows 
 ALTER ROLE {p0} NOBYPASSRLS if not required
 ```
 
-`_collect_role_findings` line 1113
+`_collect_role_findings` line 1116
 
 ```sql
 SET password_encryption = 'scram-sha-256'; then \password {p0} (or ALTER ROLE)
 ```
 
-`_collect_role_findings` line 1156
+`_collect_role_findings` line 1159
 
 ```sql
 GRANT USAGE ON SCHEMA <schema> TO {p0} for each, or REVOKE the dangling table grants
@@ -4760,19 +4793,19 @@ SELECT queryid, query, calls,
 
 ## checks/tuning_advice.py
 
-`_read_file` line 117
+`_read_file` line 119
 
 ```sql
 SELECT pg_read_file(%s, 0, 1048576, true) AS t
 ```
 
-`facts` line 159
+`facts` line 161
 
 ```sql
 SELECT name, setting, unit, context, source FROM pg_settings WHERE name = ANY(%s)
 ```
 
-`facts` line 192
+`facts` line 194
 
 ```sql
 SELECT coalesce(sum(temp_files), 0) AS temp_files,
@@ -4781,14 +4814,14 @@ SELECT coalesce(sum(temp_files), 0) AS temp_files,
                        FROM pg_stat_database
 ```
 
-`facts` line 199
+`facts` line 201
 
 ```sql
 SELECT count(*) AS n, count(*) FILTER (WHERE state = 'active') AS active
                           FROM pg_stat_activity WHERE backend_type = 'client backend'
 ```
 
-`facts` line 212
+`facts` line 214
 
 ```sql
 SELECT s.query, s.calls, s.temp_blks_written, d.datname AS db, r.rolname AS "user"
@@ -4799,7 +4832,7 @@ SELECT s.query, s.calls, s.temp_blks_written, d.datname AS db, r.rolname AS "use
                            ORDER BY s.temp_blks_written DESC LIMIT 10
 ```
 
-`facts` line 226
+`facts` line 228
 
 ```sql
 SELECT num_timed AS timed, num_requested AS req,
@@ -4807,7 +4840,7 @@ SELECT num_timed AS timed, num_requested AS req,
                            FROM pg_stat_checkpointer
 ```
 
-`facts` line 230
+`facts` line 232
 
 ```sql
 SELECT checkpoints_timed AS timed, checkpoints_req AS req,
@@ -4815,19 +4848,19 @@ SELECT checkpoints_timed AS timed, checkpoints_req AS req,
                            FROM pg_stat_bgwriter
 ```
 
-`facts` line 240
+`facts` line 242
 
 ```sql
 SELECT wal_bytes, extract(epoch FROM now() - stats_reset) AS age_s FROM pg_stat_wal
 ```
 
-`facts` line 248
+`facts` line 250
 
 ```sql
 SELECT buffers_clean, maxwritten_clean FROM pg_stat_bgwriter
 ```
 
-`facts` line 253
+`facts` line 255
 
 ```sql
 SELECT coalesce(sum(writes), 0) AS w FROM pg_stat_io
@@ -4835,13 +4868,13 @@ SELECT coalesce(sum(writes), 0) AS w FROM pg_stat_io
                              AND context = 'normal'
 ```
 
-`facts` line 259
+`facts` line 261
 
 ```sql
 SELECT buffers_backend FROM pg_stat_bgwriter
 ```
 
-`facts` line 271
+`facts` line 273
 
 ```sql
 SELECT coalesce(sum(reads), 0)::float8 AS n, coalesce(sum(read_time), 0)::float8 AS ms
