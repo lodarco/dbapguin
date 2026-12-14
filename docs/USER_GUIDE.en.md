@@ -1153,6 +1153,7 @@ SQL editor with PostgreSQL syntax highlighting and custom completion. Toolbar:
 - Statement (`Ctrl/Cmd + Shift + Enter`): execute only the selection, or the statement under the cursor
 - Validate (`Ctrl/Cmd + E`): parse + plan without executing
 - Explain: EXPLAIN / EXPLAIN ANALYZE / BUFFERS
+- Suggest index: what would make the statement fast, from its plan, and nothing of it runs. Where a big table is read whole to keep a small share of it, an index; where the statement asks for a rare value of a column with few values (`status = 'pending'`), a partial index that holds only those rows; where a cast or a function around a column (`created_at::date = ...`, `lower(email) = ...`) keeps an existing index from being used, the rewrite comes first. With hypopg installed the planner costs each index and only those that at least halve the cost stay; without it the advice is estimated from the column statistics and says so. Create index builds it with CONCURRENTLY as a background job. The same button is on Live load, on the session detail and on every statement of Top SQL, AWR and ASH
 - Export CSV: re-runs the query on the server so the file holds every row,
   not only the page on screen
 - Save as…: writes the result you are looking at as JSON, JSON Lines,
@@ -1722,7 +1723,8 @@ A long-open transaction is still worth closing even in the third case, and the
 card says so past five minutes: the oldest open transaction holds back the xmin
 horizon, so autovacuum cannot clean any row version newer than it - anywhere in
 the database, not only in the tables that transaction touched.
-- Dashboard: one-screen snapshot (versions, conn states, wait events, cache hit, top hot tables, checkpoint stats, blocking, replication lag, longest open tx, autovacuum workers).
+- Dashboard: one-screen snapshot (versions, conn states, wait events, cache hit, top hot tables, checkpoint stats, the data written now by the checkpointer, the background writer and the sessions themselves (amber when the sessions write a quarter or more of it at 1 MB/s or more: shared_buffers or the background writer cannot keep up), blocking, replication lag, longest open tx, autovacuum workers).
+- Statements costing the server: once five minutes of pg_stat_statements are covered, the Dashboard names the statements that took a fifth or more of all statement time and at least 30 s of it, or that average a second or more over five calls and 30 s, each with what would make it fast already worked out. Nobody has to ask: it is read once a minute while the connection is up
 
 Per-session right-click: Cancel (cancel current query) or Terminate (kill the backend).
 
@@ -1752,50 +1754,11 @@ The header's alarm lamps are graded from the same five-second answer. Every line
 - **Worker pools:** warning at 80% of a pool, critical at 95%.
 - **Replication lag:** warning at 60 s, critical at 300 s.
 - **LISTEN/NOTIFY queue:** warning at 10% of the queue's maximum or 512 MB, critical at 50% or 4 GB, whichever comes first. The lamp is shown where somebody listens (or the queue already holds something); it goes to *Queue tables and LISTEN/NOTIFY*, which names the listening sessions.
+- **Statements costing the server:** a warning, never critical: it costs, it stops nothing. The rule is the Dashboard card's above; the window that opens says what the statement cost, the rewrite or the index, Create index, To SQL and Copy. Where a session runs it at that moment it is planned with the values that session sent; otherwise, from PostgreSQL 16, as a generic plan for its parameters, with a partial index for each rare value said as a condition (if the application asks for that value). Before 16 a statement whose values are parameters is named but not planned.
+
+One click from a culprit to the next step: Live load, the Sessions list, the session detail and Blocking carry Trace (the session trace with that backend chosen) and To SQL (the statement in a SQL tab of its own, never over what is being written) beside Cancel, Terminate and Copy.
 
 A critical alarm opens the window that asks for an acknowledgement (recorded in the audit log) and can be put on the task list; a warning is a lamp and a notification. The question before a critical window can be switched off in Settings.
-
-### 5.4.3 Live overview {#live-overview}
-
-**Connections & queries > Live overview** (also on the right-click menu of the connection) shows the
-server the way the work flows through it: the sessions, the memory they work in (shared buffers, and
-work memory when a sort or a hash spills to temp files), the background processes (WAL, the
-checkpointer, autovacuum, replication) and the storage (the database, replication slots, the age of
-the oldest transaction id), with what flows between them per second, what the sessions wait on at
-this moment and which tables are being written.
-
-It reads what the Dashboard reads, once every five seconds while its tab is in front, and asks the
-server nothing of its own. A rate is the change between two reads, so the first read says
-*measuring…*; a statistics reset between two reads gives no rate for that read. The forced
-checkpoints are counted since the statistics were last reset.
-
-**The bar at the top** says what the overview is doing: *Live* with a ring that fills toward the
-next read, *Reading…* while a read is out, *Paused*, or the error the server gave. **Refresh now**
-reads at once, **Pause** stops the reads and the motion (the figures stay as they were) and
-**Every** sets the interval: 2, 5, 10 or 30 seconds, kept for the next time. A hidden tab reads
-nothing.
-
-**The flows** between the parts are drawn as a small diagram: a card per part with one figure
-(active sessions, the share found in memory, autovacuum workers, the size of the database) and
-between them thin lines with a small arrowhead: blocks asked for from Sessions to Memory, WAL from
-Memory to the background processes, what is written to disk, and blocks read in from Storage. A line
-is a little thicker the bigger its flow, dashes run along it as fast (on a log scale), it is grey
-and still when nothing flows, and its figure is written over it. Under a part's main figure a
-**small graph** shows its last reads (sixty of them: five minutes at five seconds). In a narrow
-overview each part takes its own row with the flow that leaves it. Its speed follows the flow over
-about a quarter of a minute, so a quick read (opening, Refresh now), whose own queries are most of
-what a quiet server does, does not make it jump.
-
-The motion is kept cheap: the dashes take ten small steps a second while the window has the focus
-and two while another window has it, only while the overview is in front, live and something flows,
-and none at all when the system asks for reduced motion (the lines then stand, their thickness still saying how much flows).
-
-A value past its line is tinted amber or red and says its rule on hover. The lines are the
-Dashboard's, so the two never grade one server differently, with one difference: the cache hit ratio
-is graded only while at least 1,000 blocks a second are asked for, because a ratio over a handful of
-reads says nothing. A click on a part opens the check or view that tells more (Shared buffers opens
-Cache hit ratio, Sessions the sessions view); settings waiting for a restart show in the head line
-and open the settings check.
 
 ### 5.5 Maintenance
 

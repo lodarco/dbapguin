@@ -1218,6 +1218,7 @@ SQL-Editor mit PostgreSQL-Syntaxhervorhebung und eigener Vervollständigung. Wer
 - Anweisung (`Strg/Cmd + Umschalt + Enter`): nur die Auswahl oder die Anweisung unter dem Cursor ausführen
 - Prüfen (`Strg/Cmd + E`): parsen und planen, ohne auszuführen
 - Explain: EXPLAIN / EXPLAIN ANALYZE / BUFFERS
+- Index vorschlagen: was die Anweisung schnell machen würde, aus ihrem Plan, und nichts davon wird ausgeführt. Wo eine große Tabelle ganz gelesen wird, um einen kleinen Teil zu behalten, ein Index; wo die Anweisung nach einem seltenen Wert einer Spalte mit wenigen Werten fragt (`status = 'pending'`), ein Teilindex, der nur diese Zeilen enthält; wo ein Cast oder eine Funktion um eine Spalte (`created_at::date = ...`, `lower(email) = ...`) einen vorhandenen Index ausschließt, kommt zuerst die Umformulierung. Mit installiertem hypopg bewertet der Planer jeden Index, und nur die, die die Kosten mindestens halbieren, bleiben; ohne ihn ist der Rat aus der Spaltenstatistik geschätzt und sagt das. Index erstellen baut ihn mit CONCURRENTLY als Hintergrundauftrag. Derselbe Knopf steht in Live load, im Sitzungsdetail und an jeder Anweisung von Top SQL, AWR und ASH
 - Export CSV: führt die Abfrage auf dem Server erneut aus, damit die Datei alle
   Zeilen enthält und nicht nur die angezeigte Seite
 - Speichern als…: schreibt das angezeigte Ergebnis als JSON, JSON Lines,
@@ -1828,7 +1829,8 @@ die Karte sagt das nach fünf Minuten: die älteste offene Transaktion hält den
 xmin-Horizont, autovacuum kann also keine Zeilenversion aufräumen, die jünger
 ist als sie - nirgends in der Datenbank, nicht nur in den Tabellen, die diese
 Transaktion angefasst hat.
-- Dashboard: Momentaufnahme auf einem Bildschirm (Versionen, Verbindungszustände, Wait-Events, Cache-Trefferrate, heißeste Tabellen, Checkpoint-Statistik, Blockaden, Replikationsrückstand, längste offene Transaktion, Autovacuum-Worker).
+- Dashboard: Momentaufnahme auf einem Bildschirm (Versionen, Verbindungszustände, Wait-Events, Cache-Trefferrate, heißeste Tabellen, Checkpoint-Statistik, die jetzt vom Checkpointer, vom Background Writer und von den Sitzungen selbst geschriebenen Daten (gelb, wenn die Sitzungen ein Viertel oder mehr davon mit 1 MB/s oder mehr schreiben: shared_buffers oder der Background Writer kommen nicht nach), Blockaden, Replikationsrückstand, längste offene Transaktion, Autovacuum-Worker).
+- Anweisungen, die den Server belasten: sobald fünf Minuten pg_stat_statements abgedeckt sind, nennt das Dashboard die Anweisungen, die ein Fünftel oder mehr der gesamten Anweisungszeit und mindestens 30 s davon brauchten, oder die im Mittel eine Sekunde oder mehr über fünf Aufrufe und 30 s dauern, jede mit dem bereits ermittelten Rat, was sie schnell machen würde. Niemand muss fragen: gelesen wird einmal pro Minute, solange die Verbindung steht
 
 Rechtsklick auf eine Sitzung: Abbrechen (die laufende Abfrage) oder Beenden (das Backend).
 
@@ -1858,54 +1860,11 @@ Die Alarmlampen der Kopfzeile werden aus derselben Antwort alle fünf Sekunden b
 - **Worker-Pools:** Warnung bei 80% eines Pools, kritisch bei 95%.
 - **Replikationsverzögerung:** Warnung bei 60 s, kritisch bei 300 s.
 - **LISTEN/NOTIFY-Warteschlange:** Warnung bei 10% ihres Maximums oder 512 MB, kritisch bei 50% oder 4 GB, je nachdem, was zuerst kommt. Die Lampe erscheint, wo jemand lauscht (oder die Warteschlange schon etwas hält); sie führt zu *Queue-Tabellen und LISTEN/NOTIFY*, das die lauschenden Sitzungen nennt.
+- **Anweisungen, die den Server belasten:** eine Warnung, nie kritisch: sie kostet, sie hält nichts an. Die Regel ist die der Dashboard-Karte oben; das Fenster, das sich öffnet, sagt, was die Anweisung gekostet hat, die Umformulierung oder den Index, Index erstellen, In SQL und Kopieren. Führt eine Sitzung sie gerade aus, wird sie mit den Werten dieser Sitzung geplant; sonst ab PostgreSQL 16 als generischer Plan für ihre Parameter, mit einem Teilindex für jeden seltenen Wert, als Bedingung gesagt (wenn die Anwendung nach diesem Wert fragt). Vor 16 wird eine Anweisung, deren Werte Parameter sind, genannt, aber nicht geplant.
+
+Ein Klick vom Verursacher zum nächsten Schritt: Live load, die Sitzungsliste, das Sitzungsdetail und Blockierungen tragen Verfolgen (der Sitzungs-Trace mit diesem Prozess gewählt) und In SQL (die Anweisung in einem eigenen SQL-Tab, nie über dem, was gerade geschrieben wird) neben Abbrechen, Beenden und Kopieren.
 
 Ein kritischer Alarm öffnet das Fenster, das eine Bestätigung verlangt (im Audit-Log festgehalten) und auf die Aufgabenliste gesetzt werden kann; eine Warnung ist eine Lampe und eine Benachrichtigung. Die Frage vor einem kritischen Fenster lässt sich in den Einstellungen abschalten.
-
-### 5.4.3 Live-Übersicht {#live-overview}
-
-**Verbindungen und Abfragen > Live-Übersicht** (auch im Rechtsklickmenü der Verbindung) zeigt den
-Server so, wie die Arbeit durch ihn fließt: die Sitzungen, der Speicher, in dem sie arbeiten (Shared
-Buffers und Arbeitsspeicher, wenn eine Sortierung oder ein Hash in temporäre Dateien ausgelagert
-wird), die Hintergrundprozesse (WAL, Checkpointer, Autovacuum, Replikation) und der Speicherplatz
-(die Datenbank, Replikations-Slots, das Alter der ältesten Transaktions-ID), mit dem, was pro
-Sekunde zwischen ihnen fließt, worauf die Sitzungen in diesem Moment warten und in welche Tabellen
-geschrieben wird.
-
-Sie liest, was die Übersicht liest, alle fünf Sekunden, solange ihr Tab vorne ist, und fragt den
-Server nichts Eigenes. Eine Rate ist die Änderung zwischen zwei Lesevorgängen, deshalb sagt der
-erste *wird gemessen…*; ein Zurücksetzen der Statistiken zwischen zwei Lesevorgängen ergibt für
-diesen keine Rate. Die erzwungenen Checkpoints zählen seit dem letzten Zurücksetzen der Statistiken.
-
-**Die Leiste oben** sagt, was die Übersicht tut: *Live* mit einem Ring, der sich bis zum nächsten
-Lesen füllt, *Wird gelesen…*, solange gelesen wird, *Angehalten* oder den Fehler des Servers.
-**Jetzt aktualisieren** liest sofort, **Anhalten** hält das Lesen und die Bewegung an (die Zahlen
-bleiben, wie sie waren), und **Alle** setzt das Intervall: 2, 5, 10 oder 30 Sekunden, gemerkt für
-das nächste Mal. Ein verdeckter Tab liest nichts.
-
-**Die Flüsse** zwischen den Teilen sind als kleines Diagramm gezeichnet: eine Karte je Teil mit
-einer Zahl (aktive Sitzungen, der im Speicher gefundene Anteil, Autovacuum-Worker, die Größe der
-Datenbank) und dazwischen dünne Linien mit einer kleinen Pfeilspitze: angefragte Blöcke von den
-Sitzungen zum Speicher, WAL vom Speicher zu den Hintergrundprozessen, was auf die Platte geschrieben
-wird, und Blöcke, die aus dem Speicherplatz eingelesen werden. Eine Linie ist umso dicker, je größer
-ihr Fluss ist, Striche laufen ebenso schnell an ihr entlang (auf einer logarithmischen Skala), sie
-ist grau und steht still, wenn nichts fließt, und ihre Zahl steht darüber. Unter der Hauptzahl eines
-Teils zeigt ein **kleiner Graph** ihre letzten Lesungen (sechzig: fünf Minuten bei fünf Sekunden).
-In einer schmalen Übersicht steht jeder Teil in einer eigenen Zeile mit dem Fluss, der ihn verlässt.
-Ihre Geschwindigkeit folgt dem Fluss über etwa eine Viertelminute, so lässt ein kurzes Lesen
-(Öffnen, Jetzt aktualisieren), dessen eigene Abfragen den Großteil dessen ausmachen, was ein ruhiger
-Server tut, sie nicht springen.
-
-Die Bewegung ist sparsam: die Striche machen zehn kleine Schritte pro Sekunde, solange das Fenster
-den Fokus hat, zwei, solange ein anderes Fenster ihn hat, nur solange die Übersicht vorne ist, live
-und etwas fließt, und keine, wenn das System weniger Bewegung wünscht (die Linien stehen dann, ihre Dicke sagt weiter, wie viel fließt).
-
-Ein Wert über seiner Linie ist gelb oder rot getönt und nennt beim Überfahren seine Regel. Die
-Linien sind die der Übersicht, so bewerten die beiden einen Server nie unterschiedlich, mit einem
-Unterschied: die Cache-Trefferquote wird nur bewertet, solange mindestens 1.000 Blöcke pro Sekunde
-angefragt werden, denn eine Quote über eine Handvoll Lesevorgänge sagt nichts. Ein Klick auf einen
-Teil öffnet die Prüfung oder Ansicht, die mehr sagt (Shared Buffers öffnet Cache-Trefferrate,
-Sitzungen die Sitzungsansicht); Einstellungen, die auf einen Neustart warten, stehen in der
-Kopfzeile und öffnen die Prüfung der Einstellungen.
 
 ### 5.5 Wartung
 

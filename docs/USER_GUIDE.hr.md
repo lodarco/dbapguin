@@ -1150,6 +1150,7 @@ SQL editor s isticanjem PostgreSQL sintakse i vlastitim dovršavanjem. Alatna tr
 - Naredba (`Ctrl/Cmd + Shift + Enter`): izvedi samo odabrano ili naredbu pod kursorom
 - Provjeri (`Ctrl/Cmd + E`): parsiraj i isplaniraj bez izvođenja
 - Explain: EXPLAIN / EXPLAIN ANALYZE / BUFFERS
+- Predloži indeks: što bi ubrzalo naredbu, iz njezina plana, a ništa od nje se ne izvršava. Gdje se velika tablica čita cijela da bi se zadržao mali dio, indeks; gdje naredba traži rijetku vrijednost stupca s malo vrijednosti (`status = 'pending'`), parcijalni indeks koji drži samo te retke; gdje cast ili funkcija oko stupca (`created_at::date = ...`, `lower(email) = ...`) sprječava korištenje postojećeg indeksa, prvo dolazi prepravak. S instaliranim hypopg planer procjenjuje svaki indeks i ostaju samo oni koji barem prepolove trošak; bez njega savjet je procjena iz statistike stupaca i to piše. Stvori indeks gradi ga s CONCURRENTLY kao posao u pozadini. Isti gumb je na Live loadu, u detalju sesije i na svakoj naredbi Top SQL-a, AWR-a i ASH-a
 - Izvoz CSV: ponovo pokreće upit na poslužitelju, pa datoteka sadrži sve retke,
   ne samo stranicu koja je na ekranu
 - Spremi kao…: zapisuje rezultat koji gledate kao JSON, JSON Lines,
@@ -1704,7 +1705,8 @@ Dugo otvorenu transakciju ipak vrijedi zatvoriti i u trećem slučaju, i kartica
 to kaže nakon pet minuta: najstarija otvorena transakcija drži xmin horizont,
 pa autovacuum ne može počistiti nijednu verziju retka noviju od nje - nigdje u
 bazi, ne samo u tablicama koje je ta transakcija dirala.
-- Nadzorna ploča: snimka na jednom ekranu (verzije, stanja veza, događaji čekanja, pogodak predmemorije, najopterećenije tablice, statistika checkpointa, blokiranja, kašnjenje replikacije, najduža otvorena transakcija, autovacuum radnici).
+- Nadzorna ploča: snimka na jednom ekranu (verzije, stanja veza, događaji čekanja, pogodak predmemorije, najopterećenije tablice, statistika checkpointa, podaci koje sada zapisuju checkpointer, background writer i same sesije (žuto kad sesije zapisuju četvrtinu ili više toga brzinom od 1 MB/s ili više: shared_buffers ili background writer ne stižu), blokiranja, kašnjenje replikacije, najduža otvorena transakcija, autovacuum radnici).
+- Naredbe koje opterećuju poslužitelj: kad je pokriveno pet minuta pg_stat_statements, nadzorna ploča imenuje naredbe koje su uzele petinu ili više ukupnog vremena naredbi i barem 30 s, ili koje u prosjeku traju sekundu ili više kroz pet poziva i 30 s, svaku s već izračunatim savjetom što bi je ubrzalo. Nitko ne mora pitati: čita se jednom u minuti dok je veza otvorena
 
 Desni klik na sesiju: Prekini (prekid trenutnog upita) ili Ubij (gašenje backenda).
 
@@ -1734,49 +1736,11 @@ Lampice alarma u zaglavlju ocjenjuju se iz istog odgovora svakih pet sekundi. Sv
 - **Bazeni radnika:** upozorenje na 80% bazena, kritično na 95%.
 - **Kašnjenje replikacije:** upozorenje na 60 s, kritično na 300 s.
 - **LISTEN/NOTIFY red:** upozorenje na 10% maksimuma reda ili 512 MB, kritično na 50% ili 4 GB, što prije dođe. Lampica se prikazuje gdje netko sluša (ili red već nešto drži); vodi na *Tablice redova i LISTEN/NOTIFY*, koja imenuje sesije koje slušaju.
+- **Naredbe koje opterećuju poslužitelj:** upozorenje, nikad kritično: košta, ništa ne zaustavlja. Pravilo je ono s kartice nadzorne ploče gore; prozor koji se otvara kaže koliko je naredba koštala, prepravak ili indeks, Stvori indeks, U SQL i Kopiraj. Ako je neka sesija upravo izvršava, planira se s vrijednostima koje je ta sesija poslala; inače, od PostgreSQL-a 16, kao generički plan za njezine parametre, s parcijalnim indeksom za svaku rijetku vrijednost izrečenim kao uvjet (ako aplikacija traži tu vrijednost). Prije 16 naredba čije su vrijednosti parametri imenuje se, ali ne planira.
+
+Jedan klik od krivca do sljedećeg koraka: Live load, popis sesija, detalj sesije i Blokiranja imaju Prati (trag sesije s odabranim tim procesom) i U SQL (naredba u vlastitoj SQL kartici, nikad preko onoga što se piše) uz Otkaži, Prekini i Kopiraj.
 
 Kritični alarm otvara prozor koji traži potvrdu (zapisanu u revizijski log) i može se staviti na popis zadataka; upozorenje je lampica i obavijest. Pitanje prije kritičnog prozora može se isključiti u Postavkama.
-
-### 5.4.3 Pregled uživo {#live-overview}
-
-**Konekcije i upiti > Pregled uživo** (i u izborniku desnog klika na vezu) prikazuje server onako
-kako kroz njega teče posao: sesije, memoriju u kojoj rade (shared buffers i radnu memoriju kad se
-sortiranje ili hash prelije u privremene datoteke), pozadinske procese (WAL, checkpointer,
-autovacuum, replikacija) i pohranu (baza, replikacijski slotovi, starost najstarijeg ID-a
-transakcije), sa svime što teče između njih u sekundi, na što sesije čekaju u ovom trenutku i u koje
-se tablice piše.
-
-Čita ono što čita Nadzorna ploča, jednom svakih pet sekundi dok je njegova kartica sprijeda, i ne
-pita server ništa svoje. Stopa je razlika između dva čitanja, pa prvo čitanje kaže *mjerim…*; reset
-statistike između dva čitanja za to čitanje ne daje stopu. Iznuđeni checkpointi broje se od zadnjeg
-reseta statistike.
-
-**Traka na vrhu** kaže što pregled radi: *Uživo* s kružićem koji se puni do sljedećeg čitanja,
-*Čitam…* dok čitanje traje, *Pauzirano* ili grešku koju je server vratio. **Osvježi sada** čita
-odmah, **Pauza** zaustavlja čitanja i kretanje (brojke ostaju kakve su bile), a **Svakih** postavlja
-interval: 2, 5, 10 ili 30 sekundi, i pamti ga za sljedeći put. Skrivena kartica ne čita ništa.
-
-**Tokovi** između dijelova nacrtani su kao mali dijagram: kartica za svaki dio s jednom brojkom
-(aktivne sesije, udio nađen u memoriji, autovacuum workeri, veličina baze), a između njih tanke
-linije sa sitnom strelicom: traženi blokovi od Sesija do Memorije, WAL od Memorije do pozadinskih
-procesa, ono što se zapisuje na disk i blokovi učitani iz Pohrane. Linija je to deblja što je tok
-veći, crtice po njoj teku jednako brzo (na logaritamskoj ljestvici), siva je i stoji kad ništa ne
-teče, a brojka je ispisana iznad nje. Ispod glavne brojke dijela **mali graf** pokazuje njena zadnja
-čitanja (šezdeset: pet minuta uz pet sekundi). U uskom pregledu svaki dio dobiva svoj red s tokom
-koji iz njega izlazi. Njena brzina prati tok kroz otprilike četvrt minute, pa kratko čitanje
-(otvaranje, Osvježi sada), čiji su vlastiti upiti većina onoga što miran server radi, ne čini da
-skoči.
-
-Kretanje je jeftino: crtice rade deset malih koraka u sekundi dok prozor ima fokus i dva dok ga ima
-drugi prozor, samo dok je pregled sprijeda, uživo i nešto teče, a nijedan kad sustav traži smanjeno
-kretanje (linije tada stoje, a njihova debljina i dalje kaže koliko teče).
-
-Vrijednost preko svoje granice obojena je žuto ili crveno i na prelazak mišem kaže svoje pravilo.
-Granice su iste kao na Nadzornoj ploči, pa njih dvije nikad ne ocjenjuju isti server različito, uz
-jednu razliku: omjer pogodaka u cacheu ocjenjuje se samo dok se traži barem 1.000 blokova u sekundi,
-jer omjer nad šačicom čitanja ne govori ništa. Klik na dio otvara provjeru ili pogled koji govori
-više (Shared buffers otvara Omjer pogodaka predmemorije, Sesije pogled sesija); postavke koje čekaju
-restart vide se u gornjem retku i otvaraju provjeru postavki.
 
 ### 5.5 Održavanje
 

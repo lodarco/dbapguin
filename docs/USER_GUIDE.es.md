@@ -1189,6 +1189,7 @@ Editor SQL con resaltado de sintaxis PostgreSQL y autocompletado propio. Barra d
 - Sentencia (`Ctrl/Cmd + Mayús + Enter`): ejecutar solo la selección o la sentencia bajo el cursor
 - Validar (`Ctrl/Cmd + E`): analizar y planificar sin ejecutar
 - Explain: EXPLAIN / EXPLAIN ANALYZE / BUFFERS
+- Sugerir índice: qué haría rápida la sentencia, a partir de su plan, sin ejecutar nada de ella. Donde se lee entera una tabla grande para quedarse con una parte pequeña, un índice; donde la sentencia pide un valor raro de una columna con pocos valores (`status = 'pending'`), un índice parcial que solo guarda esas filas; donde un cast o una función alrededor de una columna (`created_at::date = ...`, `lower(email) = ...`) impide usar un índice existente, primero viene la reescritura. Con hypopg instalado el planificador valora cada índice y solo quedan los que al menos reducen el coste a la mitad; sin él, el consejo se estima con las estadísticas de columnas y lo dice. Crear índice lo construye con CONCURRENTLY como tarea en segundo plano. El mismo botón está en Live load, en el detalle de sesión y en cada sentencia de Top SQL, AWR y ASH
 - Exportar CSV: vuelve a ejecutar la consulta en el servidor, de modo que el
   archivo contiene todas las filas y no solo la página en pantalla
 - Guardar como…: escribe el resultado que está viendo como JSON, JSON Lines,
@@ -1789,7 +1790,8 @@ caso, y la tarjeta lo dice pasados cinco minutos: la transacción abierta más
 antigua retiene el horizonte xmin, así que autovacuum no puede limpiar ninguna
 versión de fila más reciente que ella, en ninguna parte de la base de datos, no
 solo en las tablas que esa transacción tocó.
-- Panel: instantánea en una pantalla (versiones, estados de conexión, eventos de espera, acierto de caché, tablas más calientes, estadística de checkpoints, bloqueos, retraso de replicación, transacción abierta más larga, workers de autovacuum).
+- Panel: instantánea en una pantalla (versiones, estados de conexión, eventos de espera, acierto de caché, tablas más calientes, estadística de checkpoints, los datos que escriben ahora el checkpointer, el background writer y las propias sesiones (ámbar cuando las sesiones escriben una cuarta parte o más a 1 MB/s o más: shared_buffers o el background writer no dan abasto), bloqueos, retraso de replicación, transacción abierta más larga, workers de autovacuum).
+- Sentencias que cargan el servidor: una vez cubiertos cinco minutos de pg_stat_statements, el panel nombra las sentencias que se llevaron una quinta parte o más del tiempo total de sentencias y al menos 30 s, o que tardan de media un segundo o más en cinco llamadas y 30 s, cada una con lo que la haría rápida ya calculado. Nadie tiene que pedirlo: se lee una vez por minuto mientras la conexión está abierta
 
 Clic derecho en una sesión: Cancelar (la consulta en curso) o Matar (el backend).
 
@@ -1819,53 +1821,11 @@ Las lámparas de alarma de la cabecera se evalúan a partir de la misma respuest
 - **Pools de workers:** aviso al 80% de un pool, crítico al 95%.
 - **Retraso de replicación:** aviso a los 60 s, crítico a los 300 s.
 - **Cola LISTEN/NOTIFY:** aviso al 10% del máximo de la cola o 512 MB, crítica al 50% o 4 GB, lo que llegue antes. La lámpara aparece donde alguien escucha (o la cola ya guarda algo); lleva a *Tablas de cola y LISTEN/NOTIFY*, que nombra las sesiones que escuchan.
+- **Sentencias que cargan el servidor:** un aviso, nunca crítico: cuesta, no detiene nada. La regla es la de la tarjeta del panel de arriba; la ventana que se abre dice lo que costó la sentencia, la reescritura o el índice, Crear índice, A SQL y Copiar. Si una sesión la está ejecutando en ese momento, se planifica con los valores que envió esa sesión; si no, desde PostgreSQL 16, como plan genérico para sus parámetros, con un índice parcial para cada valor raro dicho como condición (si la aplicación pide ese valor). Antes de 16, una sentencia cuyos valores son parámetros se nombra pero no se planifica.
+
+Un clic del culpable al siguiente paso: Live load, la lista de sesiones, el detalle de sesión y Bloqueos llevan Seguir (la traza de sesión con ese proceso elegido) y A SQL (la sentencia en una pestaña SQL propia, nunca encima de lo que se está escribiendo) junto a Cancelar, Terminar y Copiar.
 
 Una alarma crítica abre la ventana que pide confirmación (registrada en el log de auditoría) y puede ponerse en la lista de tareas; un aviso es una lámpara y una notificación. La pregunta antes de una ventana crítica se puede desactivar en Ajustes.
-
-### 5.4.3 Vista en vivo {#live-overview}
-
-**Conexiones y consultas > Vista en vivo** (también en el menú del clic derecho de la conexión)
-muestra el servidor tal como el trabajo fluye por él: las sesiones, la memoria en la que trabajan
-(shared buffers, y la memoria de trabajo cuando una ordenación o un hash se vuelca a ficheros
-temporales), los procesos de fondo (WAL, el checkpointer, autovacuum, la replicación) y el
-almacenamiento (la base de datos, los slots de replicación, la edad del ID de transacción más
-antiguo), con lo que fluye entre ellos por segundo, qué esperan las sesiones en este momento y en
-qué tablas se escribe.
-
-Lee lo que lee el Panel, una vez cada cinco segundos mientras su pestaña está delante, y no pregunta
-nada propio al servidor. Una tasa es el cambio entre dos lecturas, así que la primera dice
-*midiendo…*; un reinicio de las estadísticas entre dos lecturas no da tasa para esa lectura. Los
-checkpoints forzados se cuentan desde el último reinicio de las estadísticas.
-
-**La barra de arriba** dice qué hace la vista: *En vivo* con un anillo que se llena hasta la
-siguiente lectura, *Leyendo…* mientras hay una lectura en curso, *En pausa* o el error que dio el
-servidor. **Actualizar ahora** lee al momento, **Pausar** detiene las lecturas y el movimiento (las
-cifras se quedan como estaban) y **Cada** fija el intervalo: 2, 5, 10 o 30 segundos, recordado para
-la próxima vez. Una pestaña oculta no lee nada.
-
-**Los flujos** entre las partes se dibujan como un pequeño diagrama: una tarjeta por parte con una
-cifra (sesiones activas, la parte encontrada en memoria, workers de autovacuum, el tamaño de la base
-de datos) y entre ellas líneas finas con una pequeña punta de flecha: bloques pedidos de las
-Sesiones a la Memoria, WAL de la Memoria a los procesos de fondo, lo que se escribe a disco y los
-bloques leídos del Almacenamiento. Una línea es más gruesa cuanto mayor es su flujo, los trazos la
-recorren igual de rápido (en escala logarítmica), es gris y queda quieta cuando nada fluye, y su
-cifra va escrita encima. Bajo la cifra principal de una parte, un **pequeño gráfico** muestra sus
-últimas lecturas (sesenta: cinco minutos a cinco segundos). En una vista estrecha cada parte ocupa
-su propia fila con el flujo que sale de ella. Su velocidad sigue al flujo durante aproximadamente un
-cuarto de minuto, de modo que una lectura rápida (al abrir, Actualizar ahora), cuyas propias
-consultas son la mayor parte de lo que hace un servidor tranquilo, no la hace saltar.
-
-El movimiento cuesta poco: los trazos dan diez pasos pequeños por segundo mientras la ventana
-tiene el foco y dos mientras lo tiene otra ventana, solo mientras la vista está delante, en vivo y
-algo fluye, y ninguno cuando el sistema pide menos movimiento (las líneas se quedan quietas y su grosor sigue diciendo cuánto fluye).
-
-Un valor por encima de su línea se tiñe de ámbar o rojo y, al pasar el ratón, dice su regla. Las
-líneas son las del Panel, así que los dos nunca califican un servidor de forma distinta, con una
-diferencia: la tasa de aciertos de caché solo se califica mientras se piden al menos 1.000 bloques
-por segundo, porque una tasa sobre un puñado de lecturas no dice nada. Un clic en una parte abre la
-comprobación o la vista que dice más (Shared buffers abre Tasa de aciertos de caché, Sesiones la
-vista de sesiones); los ajustes que esperan un reinicio aparecen en la línea de cabecera y abren la
-comprobación de ajustes.
 
 ### 5.5 Mantenimiento
 
