@@ -254,33 +254,41 @@ LIMIT 100
 
 ## db_queries.py
 
-**db-connections** - `(module)` line 250
+**db-connections** - `(module)` line 254
 
 ```sql
-SELECT state,
-       wait_event_type,
-       wait_event,
-       count(*) AS connections
+SELECT coalesce(datname, '-')                               AS database,
+       coalesce(state, '-')                                 AS state,
+       count(*)                                             AS connections,
+       count(*) FILTER (WHERE wait_event_type IS NOT NULL
+                          AND wait_event_type NOT IN ('Client', 'Activity')) AS waiting,
+       date_trunc('second', now() - min(backend_start))     AS oldest_connection,
+       date_trunc('second', now() - min(xact_start))        AS oldest_transaction
 FROM pg_stat_activity
 WHERE pid <> pg_backend_pid()
   AND backend_type = 'client backend'
-GROUP BY state, wait_event_type, wait_event
+GROUP BY datname, state
 ORDER BY connections DESC
 ```
 
-**db-users** - `(module)` line 261
+**db-users** - `(module)` line 269
 
 ```sql
-SELECT usename, application_name, client_addr::text,
-       state, count(*) AS connections
+SELECT usename                                              AS user,
+       coalesce(nullif(application_name, ''), '-')         AS application,
+       string_agg(DISTINCT coalesce(host(client_addr), 'local'), ', ') AS clients,
+       count(*)                                             AS connections,
+       count(*) FILTER (WHERE state = 'active')             AS active,
+       count(*) FILTER (WHERE state LIKE 'idle in transaction%') AS idle_in_tx,
+       date_trunc('second', now() - min(xact_start))        AS oldest_transaction
 FROM pg_stat_activity
 WHERE pid <> pg_backend_pid()
   AND backend_type = 'client backend'
-GROUP BY usename, application_name, client_addr, state
+GROUP BY usename, application_name
 ORDER BY connections DESC
 ```
 
-**db-active-queries** - `(module)` line 270
+**db-active-queries** - `(module)` line 283
 
 ```sql
 SELECT pid,
@@ -300,7 +308,7 @@ WHERE state = 'active'
 ORDER BY duration DESC NULLS LAST
 ```
 
-**db-long-queries** - `(module)` line 287
+**db-long-queries** - `(module)` line 300
 
 ```sql
 SELECT pid,
@@ -329,7 +337,7 @@ WHERE state = 'active'
 ORDER BY duration DESC
 ```
 
-**db-table-sizes** - `(module)` line 315
+**db-table-sizes** - `(module)` line 328
 
 ```sql
 -- Rolled up to the partition root. pg_stat_user_tables lists every
@@ -359,11 +367,12 @@ SELECT n.nspname                                          AS schema,
        pg_size_pretty(sum(pg_total_relation_size(r.relid)))  AS total,
        pg_size_pretty(sum(pg_relation_size(r.relid)))        AS table_only,
        pg_size_pretty(sum(pg_indexes_size(r.relid)))         AS indexes,
-       sum(r.n_live_tup)                                  AS live_rows,
-       sum(r.n_dead_tup)                                  AS dead_rows,
-       -- live_rows is the statistics collector's estimate, not a
-       -- count. Without knowing when it was last refreshed the number
-       -- means little, so its age travels with it.
+       sum(r.n_live_tup)                                  AS live_rows_est,
+       sum(r.n_dead_tup)                                  AS dead_rows_est,
+       -- The row counts are the statistics collector's estimate, not a
+       -- count, and their names say so (13.12.2026: 2,192,101 shown for
+       -- 2,022,223 real rows). Without knowing when it was last refreshed
+       -- the number means little, so its age travels with it.
        CASE WHEN max(r.analyzed) IS NULL THEN 'never analyzed'
             ELSE date_trunc('second', now() - max(r.analyzed))::text END     AS stats_age
 FROM rolled r
@@ -374,7 +383,7 @@ ORDER BY sum(pg_total_relation_size(r.relid)) DESC
 LIMIT 1000
 ```
 
-**db-vacuum** - `(module)` line 357
+**db-vacuum** - `(module)` line 371
 
 ```sql
 -- Dead tuples on their own do not answer the question the user has,
@@ -437,7 +446,7 @@ ORDER BY (av_enabled <> 'true') DESC,
 LIMIT 1000
 ```
 
-**db-cache-hit** - `(module)` line 417
+**db-cache-hit** - `(module)` line 431
 
 ```sql
 -- Counts index and TOAST blocks, not only heap. A table read entirely
@@ -475,7 +484,7 @@ ORDER BY heap_blks_read + COALESCE(idx_blks_read, 0)
 LIMIT 1000
 ```
 
-**db-schema-sizes** - `(module)` line 452
+**db-schema-sizes** - `(module)` line 466
 
 ```sql
 -- Between "Database sizes" and "Table sizes" there was nothing, so
@@ -573,7 +582,7 @@ SELECT c.schema                                            AS schema,
  ORDER BY COALESCE(a.total, 0) DESC, c.schema
 ```
 
-**db-sizes** - `(module)` line 547
+**db-sizes** - `(module)` line 561
 
 ```sql
 SELECT d.datname                                          AS database,
@@ -596,7 +605,7 @@ WHERE d.datistemplate = false
 ORDER BY pg_database_size(d.datname) DESC
 ```
 
-**db-conn-limits** - `(module)` line 609
+**db-conn-limits** - `(module)` line 623
 
 ```sql
 WITH s AS (
@@ -656,7 +665,7 @@ SELECT s.max_conn,
 FROM s, r, c, bg
 ```
 
-**db-replication** - `(module)` line 666
+**db-replication** - `(module)` line 680
 
 ```sql
 -- The lag columns below were all measured from sent_lsn, which only
@@ -703,7 +712,7 @@ ORDER BY pg_wal_lsn_diff(pg_current_wal_lsn(), r.replay_lsn) DESC NULLS LAST,
          r.application_name
 ```
 
-**db-settings** - `(module)` line 710
+**db-settings** - `(module)` line 724
 
 ```sql
 SELECT name,
@@ -726,7 +735,7 @@ WHERE name IN (
 ORDER BY category, name
 ```
 
-**db-index-sizes** - `(module)` line 739
+**db-index-sizes** - `(module)` line 753
 
 ```sql
 SELECT n.nspname || '.' || c.relname                      AS "table",

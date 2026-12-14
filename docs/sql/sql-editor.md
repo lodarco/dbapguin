@@ -321,49 +321,49 @@ WHERE n.nspname NOT IN ('pg_catalog','information_schema')
 ORDER BY n.nspname, p.proname
 ```
 
-`api_sql_index_tryout` line 2194
+`api_sql_index_tryout` line 2236
 
 ```sql
 SELECT 1 FROM pg_extension WHERE extname = 'hypopg'
 ```
 
-`api_sql_index_tryout` line 2196
+`api_sql_index_tryout` line 2238
 
 ```sql
 SELECT 1 FROM pg_available_extensions WHERE name = 'hypopg'
 ```
 
-`api_sql_index_tryout.plan` line 2211
+`api_sql_index_tryout.plan` line 2253
 
 ```sql
 EXPLAIN (FORMAT JSON) {inner}
 ```
 
-`api_sql_index_tryout` line 2225
+`api_sql_index_tryout` line 2267
 
 ```sql
 SELECT indexname FROM {_hypo_create}(%s)
 ```
 
-`api_sql_index_tryout` line 2234
+`api_sql_index_tryout` line 2276
 
 ```sql
 SELECT pg_size_pretty({_hypo_size}(indexrelid)) FROM {_hypo_list}() WHERE indexname = %s
 ```
 
-`api_sql_index_tryout` line 2241
+`api_sql_index_tryout` line 2283
 
 ```sql
 SELECT {_hypo_reset}()
 ```
 
-`(module)` line 2292
+`(module)` line 2334
 
 ```sql
 CREATE INDEX
 ```
 
-`api_sql_running` line 2332
+`api_sql_running` line 2374
 
 ```sql
 SELECT pid, state, wait_event_type, wait_event,
@@ -377,33 +377,33 @@ SELECT pid, state, wait_event_type, wait_event,
  LIMIT 1
 ```
 
-`api_sql_running` line 2378
+`api_sql_running` line 2420
 
 ```sql
 SELECT row_to_json(p)::text AS j FROM {view} p WHERE pid = %s
 ```
 
-`api_sql_ddl_preflight` line 2488
+`api_sql_ddl_preflight` line 2530
 
 ```sql
 SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = %s AND c.relkind IN ('r','p','m','i')
 ```
 
-`api_sql_ddl_preflight` line 2493
+`api_sql_ddl_preflight` line 2535
 
 ```sql
 SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`api_sql_ddl_preflight` line 2498
+`api_sql_ddl_preflight` line 2540
 
 ```sql
 SELECT c.oid FROM pg_class c WHERE c.relname = %s AND pg_table_is_visible(c.oid)
 ```
 
-`api_sql_cancel` line 2587
+`api_sql_cancel` line 2629
 
 ```sql
 SELECT pid, {fn}(pid) AS signalled
@@ -411,49 +411,49 @@ SELECT pid, {fn}(pid) AS signalled
  WHERE application_name = %s AND pid <> pg_backend_pid()
 ```
 
-`api_sql_cancel` line 2600
+`api_sql_cancel` line 2642
 
 ```sql
 SELECT %s(%s)
 ```
 
-`_page_count` line 2941
+`_page_count` line 2983
 
 ```sql
 SET LOCAL statement_timeout = %d
 ```
 
-`_page_count` line 2946
+`_page_count` line 2988
 
 ```sql
 ROLLBACK TO SAVEPOINT dbapguin_pc
 ```
 
-`_page_count` line 2947
+`_page_count` line 2989
 
 ```sql
 SET LOCAL statement_timeout = 0
 ```
 
-`_page_count` line 2951
+`_page_count` line 2993
 
 ```sql
 SET LOCAL statement_timeout = 0
 ```
 
-`api_sql_page_open` line 3050
+`api_sql_page_open` line 3092
 
 ```sql
 SET LOCAL search_path = {_quote_search_path(sp_parts)}
 ```
 
-`api_sql_page_open` line 3051
+`api_sql_page_open` line 3093
 
 ```sql
 SET LOCAL statement_timeout = %d
 ```
 
-`api_sql_page_open` line 3059
+`api_sql_page_open` line 3101
 
 ```sql
 SET LOCAL application_name = %s

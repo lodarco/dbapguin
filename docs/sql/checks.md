@@ -1,6 +1,6 @@
 # Checks
 
-[All parts](README.md) · 421 statements
+[All parts](README.md) · 418 statements
 
 ## checks/actual_plans.py
 
@@ -628,7 +628,7 @@ LIMIT 25
 REINDEX CONCURRENTLY may compact bloat (does not block writes; takes 2x disk).
 ```
 
-`run_cache_advisor_check` line 370
+`run_cache_advisor_check` line 368
 
 ```sql
 WITH bufs AS (
@@ -657,7 +657,7 @@ SELECT n.nspname AS schema,
  LIMIT 30
 ```
 
-`run_cache_advisor_check` line 415
+`run_cache_advisor_check` line 411
 
 ```sql
 CREATE EXTENSION pg_buffercache;  -- low overhead, read-only superuser view
@@ -1365,68 +1365,7 @@ ALTER TABLE x ALTER COLUMN id TYPE bigint;
 ALTER SEQUENCE seq AS bigint MAXVALUE 9223372036854775807;
 ```
 
-`run_health_check` line 1519
-
-```sql
-SELECT s.schemaname AS schema, s.relname AS "table",
-       s.indexrelname AS index,
-       pg_size_pretty(pg_relation_size(s.indexrelid)) AS size,
-       i.indisunique  AS unique_idx,
-       i.indisprimary AS pk_idx,
-       EXISTS (
-           SELECT 1 FROM pg_constraint c
-           WHERE c.contype = 'f'
-             AND c.conrelid = i.indrelid
-             AND i.indkey[0] = ANY(c.conkey)
-       ) AS pokriva_fk,
-       i.indpred IS NOT NULL AS is_partial,
-       {last_scan_col} AS last_scan,
-       format('DROP INDEX CONCURRENTLY IF EXISTS %I.%I;',
-              s.schemaname, s.indexrelname) AS drop_sql
-FROM pg_stat_user_indexes s
-JOIN pg_index i ON i.indexrelid = s.indexrelid
-WHERE s.idx_scan = 0
-  AND NOT i.indisunique
-  AND NOT i.indisprimary
-  -- Everything below is an index PostgreSQL refuses to
-  -- drop, or one whose loss breaks something silently.
-  -- Offering a statement that errors out is worse than
-  -- offering nothing: it teaches the user to ignore the
-  -- advisor. All three were reproduced on a live server.
-  --
-  -- EXCLUDE constraints: the index is not unique and not
-  -- primary, so the two filters above let it through, and
-  -- DROP INDEX answers "cannot drop ... because constraint
-  -- ... requires it".
-  AND NOT EXISTS (
-      SELECT 1 FROM pg_constraint c
-      WHERE c.conindid = s.indexrelid
-  )
-  -- A partition's index attached to a partitioned parent:
-  -- "cannot drop index ... because index ... requires it".
-  -- The parent has to be dropped instead.
-  AND NOT EXISTS (
-      SELECT 1 FROM pg_inherits inh
-      WHERE inh.inhrelid = s.indexrelid
-  )
-  -- REPLICA IDENTITY USING INDEX: dropping it does not
-  -- error, it silently breaks logical replication of
-  -- UPDATE and DELETE for that table.
-  AND NOT i.indisreplident
-  -- Still being built, or built and never validated.
-  AND i.indisvalid
-  AND i.indisready
-  AND pg_relation_size(s.indexrelid) > 1048576
-ORDER BY pg_relation_size(s.indexrelid) DESC LIMIT 30
-```
-
-`run_health_check` line 1598
-
-```sql
-DROP statements (CONCURRENTLY does not block the table):
-```
-
-`run_health_check` line 1634
+`run_health_check` line 1529
 
 ```sql
 SELECT application_name, client_addr::text AS client, state, sync_state, sync_priority FROM pg_stat_replication ORDER BY sync_priority, application_name
@@ -4328,12 +4267,6 @@ WHERE sc.relkind = 'S'
 ORDER BY sn.nspname, sc.relname
 ```
 
-`run_seq_usage_check` line 230
-
-```sql
-ALTER SEQUENCE s AS bigint MAXVALUE 9223372036854775807;
-```
-
 ## checks/sequences.py
 
 `unreadable_sequences` line 10
@@ -4348,7 +4281,7 @@ SELECT n.nspname || '.' || c.relname AS s
  ORDER BY 1
 ```
 
-`run_sequences_check` line 37
+`run_sequences_check` line 50
 
 ```sql
 SELECT schemaname || '.' || sequencename                  AS sequence,
@@ -4390,7 +4323,7 @@ ORDER BY used_pct DESC NULLS LAST, sequence
 LIMIT 50
 ```
 
-`run_sequences_check` line 85
+`run_sequences_check` line 98
 
 ```sql
 SELECT n.nspname AS schemaname, c.relname AS sequencename
@@ -4401,13 +4334,13 @@ WHERE c.relkind = 'S'
 ORDER BY n.nspname, c.relname
 ```
 
-`run_sequences_check` line 102
+`run_sequences_check` line 115
 
 ```sql
 SELECT last_value, start_value, min_value, max_value, increment_by, is_cycled FROM {fq}
 ```
 
-`run_sequences_check` line 196
+`run_sequences_check` line 209
 
 ```sql
 ALTER SEQUENCE s AS bigint MAXVALUE 9223372036854775807;

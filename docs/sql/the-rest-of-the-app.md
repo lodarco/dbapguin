@@ -1,10 +1,10 @@
 # The rest of the app
 
-[All parts](README.md) · 811 statements
+[All parts](README.md) · 839 statements
 
 ## app.py
 
-`_autovacuum_waiting_section` line 2055
+`_autovacuum_waiting_section` line 2057
 
 ```sql
 WITH s AS (
@@ -29,7 +29,7 @@ ORDER BY r.off DESC, pg_total_relation_size(st.relid) DESC
 LIMIT 50
 ```
 
-**a** - `_downgrade_check_sql` line 2155
+**a** - `_downgrade_check_sql` line 2157
 
 ```sql
 SELECT unnest(pg_blocking_pids(waiting.pid))
@@ -37,7 +37,7 @@ FROM pg_locks waiting
 WHERE NOT waiting.granted
 ```
 
-`_downgrade_check_sql` line 2160
+`_downgrade_check_sql` line 2162
 
 ```sql
 SELECT blocking.pid
@@ -48,7 +48,7 @@ JOIN pg_locks waiting ON blocking.relation = waiting.relation
     AND blocking.pid <> waiting.pid
 ```
 
-**sql** - `_replication_sql_94` line 2208
+**sql** - `_replication_sql_94` line 2210
 
 ```sql
 SELECT r.pid,
@@ -69,20 +69,22 @@ SELECT r.pid,
           DESC NULLS LAST, r.application_name
 ```
 
-**sql** - `_connections_sql_pre96` line 2234
+**sql** - `_connections_sql_pre96` line 2236
 
 ```sql
-SELECT state,
-       CASE WHEN waiting THEN 'Lock' END AS wait_event_type,
-       NULL::text                        AS wait_event,
-       count(*)                          AS connections
+SELECT coalesce(datname, '-')                           AS database,
+       coalesce(state, '-')                             AS state,
+       count(*)                                         AS connections,
+       count(*) FILTER (WHERE waiting)                  AS waiting,
+       date_trunc('second', now() - min(backend_start)) AS oldest_connection,
+       date_trunc('second', now() - min(xact_start))    AS oldest_transaction
 FROM pg_stat_activity
 WHERE pid <> pg_backend_pid()
-GROUP BY state, waiting
+GROUP BY datname, state
 ORDER BY connections DESC
 ```
 
-**sql** - `_long_queries_sql` line 2253
+**sql** - `_long_queries_sql` line 2257
 
 ```sql
 SELECT pid,
@@ -98,7 +100,7 @@ WHERE state = 'active'
 ORDER BY duration DESC
 ```
 
-**sql** - `_sizes_sql_pre10` line 2277
+**sql** - `_sizes_sql_pre10` line 2281
 
 ```sql
 SELECT d.datname                                          AS database,
@@ -118,7 +120,7 @@ WHERE d.datistemplate = false
 ORDER BY pg_database_size(d.datname) DESC
 ```
 
-`_lock_stats_section` line 2318
+`_lock_stats_section` line 2322
 
 ```sql
 SELECT locktype, waits, round(wait_time::numeric, 1) AS wait_time_ms,
@@ -127,37 +129,37 @@ SELECT locktype, waits, round(wait_time::numeric, 1) AS wait_time_ms,
  ORDER BY wait_time DESC, waits DESC, fastpath_exceeded DESC
 ```
 
-`run_db_check` line 2560
+`run_db_check` line 2564
 
 ```sql
 SET application_name = %s
 ```
 
-`run_db_check` line 2561
+`run_db_check` line 2565
 
 ```sql
 SELECT pg_backend_pid() AS pid
 ```
 
-`run_db_check` line 2617
+`run_db_check` line 2621
 
 ```sql
 SELECT count(*) AS n FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND query = '<insufficient privilege>'
 ```
 
-`run_db_check` line 2721
+`run_db_check` line 2725
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`run_db_check` line 2749
+`run_db_check` line 2753
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`_move_summary` line 3087
+`_move_summary` line 3091
 
 ```sql
 SELECT
@@ -171,7 +173,7 @@ FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`_search_path_levels` line 3162
+`_search_path_levels` line 3166
 
 ```sql
 SELECT COALESCE(d.datname, '') AS datname, s.setconfig
@@ -181,7 +183,7 @@ SELECT COALESCE(d.datname, '') AS datname, s.setconfig
  WHERE r.rolname = %s
 ```
 
-`_search_path_levels` line 3187
+`_search_path_levels` line 3191
 
 ```sql
 SELECT s.setconfig
@@ -190,43 +192,43 @@ SELECT s.setconfig
  WHERE d.datname = %s AND s.setrole = 0
 ```
 
-`_search_path_levels` line 3207
+`_search_path_levels` line 3211
 
 ```sql
 SELECT boot_val FROM pg_settings WHERE name = 'search_path'
 ```
 
-`_apply_search_path` line 3286
+`_apply_search_path` line 3290
 
 ```sql
 ALTER ROLE {role} SET search_path TO
 ```
 
-`api_db_check_cancel` line 3562
+`api_db_check_cancel` line 3566
 
 ```sql
 SET statement_timeout = 5000
 ```
 
-`api_db_check_cancel` line 3564
+`api_db_check_cancel` line 3568
 
 ```sql
 SELECT {fn}(%s)
 ```
 
-`api_db_check_cancel` line 3569
+`api_db_check_cancel` line 3573
 
 ```sql
 SELECT pid, {fn}(pid) FROM pg_stat_activity WHERE application_name = %s AND pid <> pg_backend_pid()
 ```
 
-`api_db_check_cancel` line 3579
+`api_db_check_cancel` line 3583
 
 ```sql
 SELECT {fn}({', '.join((str(p) for p in signalled))})
 ```
 
-`_schema_extensions` line 3891
+`_schema_extensions` line 3895
 
 ```sql
 WITH owned AS (
@@ -258,13 +260,13 @@ SELECT e.extname AS name, e.extversion AS version,
  ORDER BY owned.n DESC, e.extname
 ```
 
-`_schema_extensions` line 3922
+`_schema_extensions` line 3926
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s;
 ```
 
-`_schema_extensions` line 3939
+`_schema_extensions` line 3943
 
 ```sql
 SELECT DISTINCT e.extname AS name, e.extversion AS version,
@@ -292,13 +294,13 @@ SELECT DISTINCT e.extname AS name, e.extversion AS version,
  ORDER BY 1
 ```
 
-`_schema_extensions` line 3970
+`_schema_extensions` line 3974
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s;
 ```
 
-`_schema_extension_config_tables` line 4002
+`_schema_extension_config_tables` line 4006
 
 ```sql
 SELECT e.extname                        AS extension,
@@ -315,25 +317,25 @@ SELECT e.extname                        AS extension,
  ORDER BY e.extname, n.nspname, c.relname
 ```
 
-`_schema_extension_config_tables` line 4035
+`_schema_extension_config_tables` line 4039
 
 ```sql
 SELECT count(*) AS n FROM %s %s
 ```
 
-`_schema_extension_config_tables` line 4047
+`_schema_extension_config_tables` line 4051
 
 ```sql
 SELECT * FROM %s %s;
 ```
 
-`_schema_extension_config_tables` line 4047
+`_schema_extension_config_tables` line 4051
 
 ```sql
 SELECT * FROM %s;
 ```
 
-`_schema_superuser_objects` line 4074
+`_schema_superuser_objects` line 4078
 
 ```sql
 SELECT p.proname AS name,
@@ -353,13 +355,13 @@ SELECT p.proname AS name,
  ORDER BY p.proname
 ```
 
-`_fetch_pg_files` line 4182
+`_fetch_pg_files` line 4186
 
 ```sql
 SELECT name, setting FROM pg_settings WHERE name = ANY(%s)
 ```
 
-`_detect_provider` line 4501
+`_detect_provider` line 4505
 
 ```sql
 SELECT
@@ -398,37 +400,37 @@ SELECT
                                                                             AS session_superuser
 ```
 
-`_hba_write_copy` line 4629
+`_hba_write_copy` line 4633
 
 ```sql
 COPY (SELECT nullif(l, '') FROM unnest(%s::text[])         WITH ORDINALITY t(l, n) ORDER BY n) TO %s (FORMAT csv, DELIMITER E'\x01', QUOTE E'\x02', ESCAPE E'\x02')
 ```
 
-`_hba_write_file_lines` line 4668
+`_hba_write_file_lines` line 4672
 
 ```sql
 SELECT lo_export(%s, %s)
 ```
 
-`_hba_write_file_lines` line 4669
+`_hba_write_file_lines` line 4673
 
 ```sql
 SELECT lo_unlink(%s)
 ```
 
-`_hba_write_file_lines` line 4677
+`_hba_write_file_lines` line 4681
 
 ```sql
 SELECT lo_unlink(%s)
 ```
 
-`_hba_peers` line 4718
+`_hba_peers` line 4722
 
 ```sql
 SELECT pg_is_in_recovery() AS rec
 ```
 
-`_hba_peers` line 4724
+`_hba_peers` line 4728
 
 ```sql
 SELECT COALESCE(host(client_addr), 'local') AS client,
@@ -437,7 +439,7 @@ SELECT COALESCE(host(client_addr), 'local') AS client,
   FROM pg_stat_replication
 ```
 
-`_hba_peers` line 4735
+`_hba_peers` line 4739
 
 ```sql
 SELECT slot_name, slot_type, active
@@ -445,13 +447,13 @@ SELECT slot_name, slot_type, active
  WHERE slot_type = 'physical'
 ```
 
-`_hba_list_backups` line 4756
+`_hba_list_backups` line 4760
 
 ```sql
 SELECT n.name AS name, (pg_stat_file(%s || '/' || n.name)).size AS size FROM pg_ls_dir(%s) AS n(name)
 ```
 
-`_hba_list_backups` line 4767
+`_hba_list_backups` line 4771
 
 ```sql
 SELECT pg_ls_dir(%s) AS name
@@ -503,49 +505,49 @@ SELECT (SELECT count(*) FROM pg_ls_archive_statusdir()
 REINDEX INDEX{conc} {iq};
 ```
 
-`recommend_table` line 532
+`recommend_table` line 534
 
 ```sql
 VACUUM (VERBOSE, ANALYZE) {fq};
 ```
 
-`recommend_table` line 563
+`recommend_table` line 565
 
 ```sql
 VACUUM FULL {fq};  -- rewrites heap + TOAST
 ```
 
-`recommend_table` line 606
+`recommend_table` line 608
 
 ```sql
 VACUUM ANALYZE {fq};
 ```
 
-`recommend_table` line 609
+`recommend_table` line 611
 
 ```sql
 VACUUM ANALYZE {fq};
 ```
 
-`recommend_table` line 624
+`recommend_table` line 626
 
 ```sql
 ANALYZE {fq};
 ```
 
-`recommend_table` line 629
+`recommend_table` line 631
 
 ```sql
 ANALYZE {fq};
 ```
 
-`recommend_table` line 642
+`recommend_table` line 644
 
 ```sql
 ANALYZE {fq};
 ```
 
-**sql** - `_fetch_heap_and_toast` line 660
+**sql** - `_fetch_heap_and_toast` line 662
 
 ```sql
 WITH {heap_otta_cte(where=heap_where)}
@@ -577,7 +579,7 @@ SELECT n.nspname AS schema, c.relname AS "table", c.oid AS reloid, c.relkind::te
  LIMIT {int(limit)}
 ```
 
-`_fetch_indexes` line 703
+`_fetch_indexes` line 705
 
 ```sql
 WITH {index_bloat_cte()}
@@ -591,7 +593,7 @@ SELECT idx.indrelid AS reloid, idx."index" AS name, idx.idx_bytes AS bytes,
  WHERE idx.indrelid = ANY(%s)
 ```
 
-`_fetch_indexes` line 729
+`_fetch_indexes` line 731
 
 ```sql
 SELECT x.indrelid AS reloid, i.relname AS name, am.amname AS method,
@@ -3333,6 +3335,139 @@ UPDATE {ref} t SET {_ident(c['column'])} = v._v::{typ} FROM _dbap_colvals v WHER
 DROP TABLE _dbap_colvals
 ```
 
+## query_advice.py
+
+**sql** - `candidates_for_scan` line 421
+
+```sql
+CREATE INDEX CONCURRENTLY {_qi(name)} ON {_qi(scan['schema'])}.{_qi(scan['table'])} ({', '.join((_qi(c) for c in cols))}){f' WHERE {pred}' if pred else ''}
+```
+
+**sql** - `_or_indexes` line 444
+
+```sql
+CREATE INDEX CONCURRENTLY {_qi(name)} ON {_qi(scan['schema'])}.{_qi(scan['table'])} ({_qi(k)})
+```
+
+**sql** - `_conditional_partials` line 483
+
+```sql
+CREATE INDEX CONCURRENTLY {_qi(name)} ON {_qi(scan['schema'])}.{_qi(scan['table'])} ({', '.join((_qi(k) for k in cols))}) WHERE {pred}
+```
+
+`advise` line 597
+
+```sql
+EXPLAIN (FORMAT JSON, VERBOSE{gp}) {sql}
+```
+
+`_has_hypopg` line 677
+
+```sql
+SELECT 1 FROM pg_extension WHERE extname = 'hypopg'
+```
+
+`_partition_root` line 685
+
+```sql
+WITH RECURSIVE up(oid) AS (
+    SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = %s AND c.relname = %s AND c.relispartition
+    UNION ALL
+    SELECT i.inhparent FROM pg_inherits i JOIN up ON i.inhrelid = up.oid
+)
+SELECT n.nspname, c.relname FROM up JOIN pg_class c ON c.oid = up.oid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE c.relkind = 'p' AND NOT c.relispartition
+```
+
+`_hypo_cost` line 709
+
+```sql
+CREATE INDEX CONCURRENTLY
+```
+
+`_hypo_cost` line 709
+
+```sql
+CREATE INDEX
+```
+
+`_hypo_cost` line 710
+
+```sql
+SELECT * FROM hypopg_create_index(%s)
+```
+
+`_hypo_cost` line 711
+
+```sql
+EXPLAIN (FORMAT JSON{gp}) {sql}
+```
+
+`_hypo_cost` line 716
+
+```sql
+ROLLBACK TO SAVEPOINT qa_hypo
+```
+
+`_hypo_cost` line 719
+
+```sql
+SELECT hypopg_reset()
+```
+
+`_table_info` line 724
+
+```sql
+SELECT c.oid, greatest(c.reltuples, 0)::float8 AS reltuples
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = %s AND c.relname = %s
+```
+
+`_table_info` line 733
+
+```sql
+SELECT attname, null_frac, n_distinct, most_common_vals::text AS mcv, most_common_freqs AS mcf
+  FROM pg_stats WHERE schemaname = %s AND tablename = %s
+```
+
+`_table_info` line 743
+
+```sql
+SELECT i.indisprimary AS pk, pg_get_expr(i.indpred, i.indrelid) AS predicate,
+       (SELECT array_agg(a.attname ORDER BY k.ord)
+          FROM unnest(i.indkey) WITH ORDINALITY k(attnum, ord)
+          JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum) AS columns,
+       pg_get_indexdef(i.indexrelid) AS def
+  FROM pg_index i WHERE i.indrelid = %s AND i.indisvalid
+```
+
+`_table_info` line 758
+
+```sql
+SELECT a.attname, format_type(a.atttypid, a.atttypmod) AS t
+  FROM pg_attribute a WHERE a.attrelid = %s AND a.attnum > 0 AND NOT a.attisdropped
+```
+
+`advise_safely` line 825
+
+```sql
+SELECT set_config('statement_timeout', %s, true)
+```
+
+`advise_safely` line 827
+
+```sql
+SELECT set_config('search_path', %s, true)
+```
+
+`advise_safely` line 837
+
+```sql
+SELECT pg_advisory_unlock_all()
+```
+
 ## remap_restore.py
 
 `capabilities` line 72
@@ -5848,6 +5983,76 @@ COPY {dst_q} FROM {src_q}
 
 ```sql
 SELECT current_user AS u
+```
+
+## statement_watch.py
+
+`_read` line 72
+
+```sql
+SELECT queryid::text AS qid, sum(calls) AS calls, sum({total}) AS ms FROM {rel} WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database()){top} AND queryid IS NOT NULL GROUP BY queryid
+```
+
+`_texts` line 87
+
+```sql
+SELECT queryid::text AS qid, min(query) AS query FROM {rel} WHERE queryid::text = ANY(%s) GROUP BY queryid
+```
+
+`_real_text` line 229
+
+```sql
+SELECT query, current_setting('track_activity_query_size')::int AS lim FROM pg_stat_activity WHERE query_id::text = %s AND state = 'active' AND pid <> pg_backend_pid() LIMIT 1
+```
+
+## temp_live.py
+
+`_tmp_dirs` line 37
+
+```sql
+SELECT d FROM pg_ls_dir(%s, true, false) AS d WHERE d LIKE 'PG\_%%'
+```
+
+`_filesets` line 54
+
+```sql
+SELECT s.name, count(f.f) AS files,
+       COALESCE(sum((pg_stat_file(%(d)s || '/' || s.name || '/' || f.f, true)).size), 0) AS bytes
+  FROM pg_ls_dir(%(d)s, true, false) AS s(name)
+  LEFT JOIN LATERAL pg_ls_dir(%(d)s || '/' || s.name, true, false) AS f(f) ON true
+ WHERE s.name LIKE 'pgsql\_tmp%%.fileset'
+ GROUP BY s.name
+```
+
+`live_temp` line 89
+
+```sql
+SELECT name, size FROM pg_ls_tmpdir(%s)
+```
+
+`live_temp` line 109
+
+```sql
+SELECT setting::bigint AS v FROM pg_settings WHERE name = 'temp_file_limit'
+```
+
+`live_temp` line 122
+
+```sql
+SELECT pid, {leader}, usename, datname, application_name, state,
+       EXTRACT(epoch FROM now() - query_start)::bigint AS query_age_s,
+       left(query, 200) AS query
+  FROM pg_stat_activity
+ WHERE pid = ANY(%s)
+```
+
+`live_temp` line 142
+
+```sql
+SELECT pid, usename, datname, application_name, state,
+       EXTRACT(epoch FROM now() - query_start)::bigint AS query_age_s,
+       left(query, 200) AS query
+  FROM pg_stat_activity WHERE pid = %s
 ```
 
 ## timescaledb.py

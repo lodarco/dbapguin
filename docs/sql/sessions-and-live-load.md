@@ -1,6 +1,6 @@
 # Sessions and live load
 
-[All parts](README.md) · 50 statements
+[All parts](README.md) · 48 statements
 
 ## api/sessions.py
 
@@ -321,29 +321,13 @@ SELECT count(*) AS av_used
  WHERE query LIKE 'autovacuum: %'
 ```
 
-`_cluster_alarm_facts` line 1067
-
-```sql
-SELECT COALESCE(SUM(temp_files), 0) AS temp_files,
-       COALESCE(SUM(temp_bytes), 0) AS temp_bytes,
-       EXTRACT(epoch FROM now())    AS at
-  FROM pg_stat_database
-```
-
-`_cluster_alarm_facts` line 1085
-
-```sql
-SELECT (SELECT count(*) FROM pg_stat_progress_create_index) AS index_builds,
-       (SELECT count(*) FROM pg_stat_progress_cluster)      AS clusters
-```
-
-`_cluster_alarm_facts._nmax` line 1110
+`_cluster_alarm_facts._nmax` line 1083
 
 ```sql
 SELECT current_setting('max_notify_queue_pages', true) AS p, current_setting('block_size')::int AS b
 ```
 
-`_cluster_alarm_facts` line 1115
+`_cluster_alarm_facts` line 1088
 
 ```sql
 SELECT pg_notification_queue_usage() AS usage,
@@ -351,7 +335,7 @@ SELECT pg_notification_queue_usage() AS usage,
          WHERE query ~* '^[[:space:]]*listen[[:space:]]') AS listeners
 ```
 
-`api_sessions_load._feats` line 1192
+`api_sessions_load._feats` line 1165
 
 ```sql
 SELECT
@@ -372,37 +356,37 @@ SELECT
           WHERE table_name='pg_stat_progress_vacuum' AND column_name='mode') AS has_p_vac_mode
 ```
 
-`api_sessions_load` line 1228
+`api_sessions_load` line 1201
 
 ```sql
 SELECT pg_is_in_recovery() AS in_recovery
 ```
 
-`api_sessions_load._pss_loaded` line 1326
+`api_sessions_load._pss_loaded` line 1305
 
 ```sql
 SELECT 1 FROM {_pss_rel} LIMIT 1
 ```
 
-**sql** - `api_sessions_load` line 1437
+**sql** - `api_sessions_load` line 1416
 
 ```sql
 SELECT {', '.join(select_lines)} FROM pg_stat_activity a {' '.join(joins)} WHERE a.pid <> pg_backend_pid()    AND (a.state IS NOT NULL AND a.state <> 'idle')  ORDER BY elapsed_s DESC NULLS LAST, a.pid
 ```
 
-`api_sessions_load` line 1465
+`api_sessions_load` line 1444
 
 ```sql
 SELECT count(*) AS n FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND query = '<insufficient privilege>'
 ```
 
-`api_sessions_blocking` line 1526
+`api_sessions_blocking` line 1516
 
 ```sql
 SELECT EXISTS (SELECT 1 FROM pg_proc WHERE proname='pg_blocking_pids') AS ok
 ```
 
-`api_sessions_blocking` line 1535
+`api_sessions_blocking` line 1525
 
 ```sql
 SELECT a.pid AS waiter, b.blocker::int AS blocker
@@ -411,7 +395,7 @@ CROSS JOIN LATERAL unnest(pg_blocking_pids(a.pid)) AS b(blocker)
 WHERE a.pid <> pg_backend_pid() AND b.blocker <> 0
 ```
 
-`api_sessions_blocking` line 1549
+`api_sessions_blocking` line 1539
 
 ```sql
 SELECT DISTINCT w.pid AS waiter, h.pid AS blocker
@@ -433,7 +417,7 @@ SELECT DISTINCT w.pid AS waiter, h.pid AS blocker
    AND w.pid <> pg_backend_pid()
 ```
 
-`api_sessions_blocking` line 1578
+`api_sessions_blocking` line 1568
 
 ```sql
 SELECT DISTINCT w.pid AS waiter, px.gid,
@@ -449,7 +433,7 @@ SELECT DISTINCT w.pid AS waiter, px.gid,
    AND w.pid IS NOT NULL AND w.pid <> pg_backend_pid()
 ```
 
-`api_sessions_blocking` line 1634
+`api_sessions_blocking` line 1624
 
 ```sql
 SELECT pid,
@@ -462,7 +446,7 @@ SELECT pid,
        state,
 ```
 
-`api_sessions_blocking` line 1670
+`api_sessions_blocking` line 1662
 
 ```sql
 WITH ungranted AS (
@@ -503,25 +487,25 @@ LEFT JOIN LATERAL (
 ) g ON u.relation IS NULL
 ```
 
-`api_sessions_kill_many` line 1809
+`api_sessions_kill_many` line 1801
 
 ```sql
 SELECT {fn}({int(x)})
 ```
 
-`api_sessions_kill_many` line 1816
+`api_sessions_kill_many` line 1808
 
 ```sql
 SELECT {fn}(%s)
 ```
 
-`api_sessions_kill` line 1846
+`api_sessions_kill` line 1838
 
 ```sql
 SELECT {fn}({int(pid)})
 ```
 
-`api_sessions_kill` line 1850
+`api_sessions_kill` line 1842
 
 ```sql
 SELECT {fn}(%s)

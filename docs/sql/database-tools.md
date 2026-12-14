@@ -1,6 +1,6 @@
 # Database tools
 
-[All parts](README.md) · 558 statements
+[All parts](README.md) · 562 statements
 
 ## api/autovacuum.py
 
@@ -338,13 +338,37 @@ SELECT checkpoints_timed AS ckpt_timed, checkpoints_req AS ckpt_req,
 FROM pg_stat_bgwriter
 ```
 
-`api_dashboard_overview` line 198
+`api_dashboard_overview` line 203
+
+```sql
+SELECT buffers_clean AS bgw_bufs FROM pg_stat_bgwriter
+```
+
+`api_dashboard_overview` line 205
+
+```sql
+SELECT sum(writes)::bigint AS backend_bufs FROM pg_stat_io WHERE backend_type = 'client backend' AND object = 'relation'
+```
+
+`api_dashboard_overview` line 209
+
+```sql
+SELECT buffers_clean AS bgw_bufs, buffers_backend AS backend_bufs FROM pg_stat_bgwriter
+```
+
+`api_dashboard_overview` line 212
+
+```sql
+SELECT current_setting('block_size')::int AS bs
+```
+
+`api_dashboard_overview` line 219
 
 ```sql
 SELECT EXTRACT(EPOCH FROM now() - checkpoint_time)::bigint AS s FROM pg_control_checkpoint()
 ```
 
-`api_dashboard_overview` line 205
+`api_dashboard_overview` line 226
 
 ```sql
 SELECT count(*) AS blocking_count
@@ -352,13 +376,13 @@ FROM pg_stat_activity a
 WHERE cardinality(pg_blocking_pids(a.pid)) > 0
 ```
 
-`api_dashboard_overview` line 221
+`api_dashboard_overview` line 242
 
 ```sql
 SELECT pg_is_in_recovery() AS r
 ```
 
-**rep_sql** - `api_dashboard_overview` line 225
+**rep_sql** - `api_dashboard_overview` line 246
 
 ```sql
 SELECT count(*) AS n,
@@ -368,7 +392,7 @@ SELECT count(*) AS n,
 FROM pg_stat_replication
 ```
 
-**rep_sql** - `api_dashboard_overview` line 233
+**rep_sql** - `api_dashboard_overview` line 254
 
 ```sql
 SELECT count(*) AS n,
@@ -378,7 +402,7 @@ SELECT count(*) AS n,
 FROM pg_stat_replication
 ```
 
-`api_dashboard_overview` line 257
+`api_dashboard_overview` line 278
 
 ```sql
 SELECT pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery()
@@ -386,7 +410,7 @@ SELECT pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery()
                             ELSE pg_current_wal_lsn() END, '0/0')::bigint AS wal_bytes
 ```
 
-`api_dashboard_overview` line 268
+`api_dashboard_overview` line 289
 
 ```sql
 SELECT count(*) AS n,
@@ -398,7 +422,7 @@ SELECT count(*) AS n,
   FROM pg_replication_slots
 ```
 
-`api_dashboard_overview` line 280
+`api_dashboard_overview` line 301
 
 ```sql
 SELECT max(age(datfrozenxid)) AS max_age,
@@ -407,13 +431,13 @@ SELECT max(age(datfrozenxid)) AS max_age,
   FROM pg_database
 ```
 
-`api_dashboard_overview` line 300
+`api_dashboard_overview` line 321
 
 ```sql
 SELECT count(*) AS n FROM pg_settings WHERE pending_restart
 ```
 
-`api_dashboard_overview` line 305
+`api_dashboard_overview` line 326
 
 ```sql
 SELECT count(*) AS n
@@ -424,13 +448,13 @@ SELECT count(*) AS n
    AND n.nspname NOT IN ('pg_catalog', 'information_schema')
 ```
 
-`api_dashboard_overview` line 315
+`api_dashboard_overview` line 336
 
 ```sql
 SELECT EXTRACT(EPOCH FROM now() - pg_postmaster_start_time())::bigint AS s
 ```
 
-`api_dashboard_overview` line 353
+`api_dashboard_overview` line 374
 
 ```sql
 SELECT count(*) AS n FROM pg_stat_activity WHERE backend_type = 'autovacuum worker'

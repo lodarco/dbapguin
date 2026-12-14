@@ -1,6 +1,6 @@
 # DBApguin User Guide
 
-**For DBApguin 1.0.16**
+**For DBApguin 1.0.17**
 
 DBApguin is a desktop PostgreSQL DBA console. This guide covers every feature
 from a user's point of view, and ships with the application, so it always
@@ -1745,7 +1745,7 @@ The header's alarm lamps are graded from the same five-second answer. Every line
 
 - **Connections:** warning at 80% of `max_connections`, critical at 95%.
 - **Blocking:** warning when somebody has waited 5 s on a lock, critical at 60 s - a minute behind a lock is not going to let go by itself; fifteen seconds, the old line, was an ordinary migration.
-- **Spilling to disk:** the rate is a 60 s average of `pg_stat_database.temp_bytes`, and it has to *stay* up: warning after three minutes above 2 MB/s, critical after five minutes above 20 MB/s. One report that spills once pushed the average over the line and the alarm stood for a minute; it no longer does. While `CREATE INDEX`, `REINDEX`, `CLUSTER` or `VACUUM FULL` run (PostgreSQL 12+ says so), their sorting on disk is `maintenance_work_mem`'s business and is not graded.
+- **Temp files on disk:** what the temp folders hold *right now*, all sessions together: warning from 10 GB, critical from 50 GB. The line names the session holding the most, how long its statement has run and whether `temp_file_limit` would stop it, and **Show** opens that session (follow, cancel, end). It no longer grades the spill rate: spilling is how a sort that does not fit in `work_mem` works, measured on PostgreSQL 18 at 5.9 s spilling against 6.1 s in memory, and a report run once a minute held the old rate alarm red. What hurts is a statement that keeps writing until the disk is full, and the cumulative statistics count its files only when it ends. Parallel hash joins write into their own folders, which are read when the role may call `pg_ls_dir` and `pg_stat_file` (a superuser can); otherwise the hint says they are not counted. PostgreSQL 12+. Which statements spill often is the business of the checks Top temp-using queries and Temp files (live), not of an alarm.
 - **Transaction id wraparound:** `autovacuum_freeze_max_age` (200 million by default) is where autovacuum starts anti-wraparound vacuums by itself, and busy tables sit near it in normal operation - the old lines, 80% and 90% of it, were 8% of the way to the real stop. The alarm now lights at five times the setting, capped at 1 billion, and goes critical at 7.5 times, capped at 1.5 billion, which is where the Health check says CRIT; PostgreSQL's failsafe vacuum starts at 1.6 billion and the hard stop is near 2.1 billion. The caps hold for a DBA who raised the setting; the multiples let a test cluster reach the lines by lowering it. The text says the age in millions and the way to the stop in percent, and names the oldest relation, the database it is in, every relation past the line, and the snapshot holder vacuum cannot get past. Multixact ids are graded by the same rule against `autovacuum_multixact_freeze_max_age` and lead the text when they are the older of the two.
 - **An open transaction:** warning at 5 minutes. Critical at 30 minutes only when it is *idle in transaction* - something nothing will end; an active statement that old is a report or a batch and stays a warning.
 - **Prepared transactions:** warning after an hour, critical after a day.
