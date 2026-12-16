@@ -1,6 +1,6 @@
 # DBApguin - Benutzerhandbuch
 
-**Für DBApguin 1.0.17**
+**Für DBApguin 1.0.18**
 
 *Dieses Handbuch wurde mit Hilfe von KI aus dem Englischen übersetzt. Wo etwas unklar ist oder abweicht, gilt das englische Original (Hilfe → Benutzerhandbuch mit Englisch als Oberflächensprache).*
 
@@ -1993,6 +1993,31 @@ setzen, sperren) und die Rolle selbst (Limits und Timeouts, `search_path`,
 eine Rolle wie diese anlegen, ihr DDL exportieren, löschen). Der Kommentar
 wird an Ort und Stelle geändert.
 
+**Ein Passwort, das der Server nicht ändern will.** Auch eine Rolle ohne
+`LOGIN` nimmt ein Passwort an; der Server behält es für den Tag, an dem
+`LOGIN` erlaubt wird. Lehnt der Server eine Änderung mit "permission denied"
+ab, sagt das folgende Fenster, welche Regel es war und was darüber
+hinweghilft. Seit PostgreSQL 16 reicht das Attribut `CREATEROLE` nur an eine
+Rolle heran, auf der die Anmeldung die `ADMIN`-Option hat, und eine Rolle, die
+jemand anderes angelegt hat (die Konsole eines verwalteten Dienstes), ist das
+nicht: das Fenster zeigt das `GRANT`, das die Option gibt, ohne Sie zu einem
+Mitglied zu machen, das die Rechte der Rolle nutzt, und bei einem verwalteten
+Dienst den Weg, den dessen eigene Konsole bietet.
+
+**Rechte, die man hat und nicht nutzt.** Eine Mitgliedschaft gibt die Rechte
+einer Rolle weiter, nicht ihre Attribute. Eine Anmeldung, die Mitglied der
+Administratorrolle eines Dienstes ist (`cloudsqlsuperuser`, `rds_superuser`
+und ähnliche) und kein eigenes `CREATEROLE` hat, darf das Passwort einer
+anderen Rolle erst ändern, wenn die Sitzung als diese Rolle arbeitet. Die
+Kopfzeile sagt das: neben **Rechte** steht *nicht voll wirksam*, der Name der
+Rolle ist grau und hat ein Häkchen. Das Häkchen ist `SET ROLE`, derselbe
+Schalter wie **Sitzung, als**: der Name wird grün, in der Kopfzeile steht
+*voll wirksam*, und alles, was die Anwendung ausführt, läuft als diese Rolle,
+bis das Häkchen entfernt wird. Zeigen Sie auf den Namen, um zu sehen, was
+jetzt wirksam ist und was erst mit dem Häkchen. Eine Ablehnung, die sich damit
+vermeiden ließe, bietet es mit einem Klick an: **Als … arbeiten und erneut
+versuchen**.
+
 **Attribute** sind Häkchen. Ein Häkchen ändert noch nichts: das Panel zeigt
 das `ALTER ROLE`, das laufen würde, mit **Speichern…** und **Zurücksetzen**,
 und die Zeile ist als ungespeichert markiert. Gesendet wird nur die Differenz.
@@ -2097,6 +2122,73 @@ die **Löschen…** verwendet.
 
 Zeilensicherheitsrichtlinien haben einen eigenen Reiter, wenn die Datenbank
 welche hat.
+
+#### Benutzer und Rollen als Karte
+
+`Sicherheit und Berechtigungen > Benutzer- und Rollenkarte` zeichnet jeden
+Benutzer und jede Rolle als Karte und jede Mitgliedschaft als Linie, mit den
+Schemas und der Datenbank der Verbindung auf der rechten Seite. Es ist das
+Bild dessen, was die beiden Ansichten oben in Zeilen sagen: wer wo Mitglied
+ist und wer wo was hat. Das Menü einer Rolle in der Seitenleiste öffnet die
+Karte auf dieser Rolle.
+
+Eine Linie sagt, wie eine Mitgliedschaft genutzt wird. Eine durchgezogene
+Linie ist ein Mitglied, das die Rechte der Rolle von selbst nutzt. Eine
+gestrichelte ist ein Mitglied, das sie erst nach `SET ROLE` bekommt. Eine
+gepunktete ist ein Mitglied, das keines von beidem kann. Eine grüne Linie
+führt von einer Rolle zu einem Schema oder der Datenbank, in der ihr etwas
+gewährt wurde, eine dickere rosa Linie zu dem, was sie besitzt. Jede
+Schemakarte listet, wer darin was hat, mit Zahlen: `tables: SELECT 4/4` ist
+SELECT auf alle vier Tabellen des Schemas.
+
+Klicken Sie eine Rolle an, und der Rest der Karte verblasst: beleuchtet
+bleibt jede Rolle, die sie nutzen kann, jedes Schema, das diese Rollen
+erreichen, was `PUBLIC` allen gibt, und alle, die die Rolle selbst erreichen
+können. Die Sätze unter der Karte sagen dasselbe genau: die Rollen, in denen
+sie Mitglied ist, die, die sie über diese erreicht, die Rollen, zu denen sie
+per `SET ROLE` wechseln darf, wer per `SET ROLE` zu ihr wechseln darf, und
+ihre Rechte Schema für Schema mit der Herkunft - eigene, über eine Rolle,
+erst nach `SET ROLE`, oder wie alle. Ein Name in den Sätzen führt zu dieser
+Rolle; `Rechteprüfung` öffnet die vollständige Prüfung der Rolle. Klicken Sie
+ein Schema an, um alle zu sehen, die darin etwas haben, und alle, die über
+eine Rolle dorthin gelangen. Das Kästchen unter der Karte zeichnet nur die
+Welt der Rolle im Fokus, neu angeordnet, damit sie lesbar ist; **Einpassen**
+zeigt alles Beleuchtete.
+
+Benutzer, die Mitglieder derselben Rollen sind, nichts Eigenes haben und
+keine Mitglieder haben, teilen sich eine Karte, die sie auflistet: vierzig
+Beschäftigte eines Teams sind eine Karte und nicht vierzig. Das Kästchen
+neben der Suche zeichnet jeden auf einer eigenen Karte. Eingebaute
+`pg_`-Rollen erscheinen, wenn jemand Mitglied einer davon ist.
+
+Rollen und Mitgliedschaften gelten für den ganzen Server. Rechte und
+Eigentum sind die der Datenbank, mit der Sie verbunden sind: verbinden Sie
+sich mit einer anderen, um deren zu sehen. Ein Superuser braucht keine
+Vergabe und ist als solcher markiert; die Karte zeichnet von ihm keine Linie
+zu allem.
+
+Das Fenster scrollt nicht: die Karte nimmt allen Platz, den es gibt, und nur
+sie bewegt sich (Mausrad zum Zoomen, Ziehen zum Verschieben). Die Titelleiste
+schaltet zwischen Diagramm und Liste um; die Fußzeile enthält die Suche, die
+Anzeigeoptionen, die Exporte und **Schließen**; **Fokus aufheben**,
+**Einpassen** und **Automatisches Layout** stehen in der Ecke der Karte. Das
+Objekt-Beziehungsdiagramm ist genauso aufgebaut, mit dem Schema in der
+Titelleiste.
+
+Die Karte zeigt, was der Server beim Lesen gesagt hat. **Aktualisieren**, in
+der Titelleiste mit der Uhrzeit des Lesens daneben, liest den Server neu, ohne
+die Karte zu schließen, sodass eine eben erteilte Vergabe darauf ist. Die Karte im
+Fokus bleibt im Fokus, auch wenn ein Benutzer, der eine Karte geteilt hat,
+jetzt eine eigene hat, und solange dieselben Karten zu sehen sind, bleiben der
+Zoom und verschobene Karten, wo sie waren. Antwortet der Server nicht, bleibt
+die Karte auf dem Bildschirm, und ein Hinweis sagt, warum. Das
+Objekt-Beziehungsdiagramm hat dieselbe Schaltfläche.
+
+**PNG exportieren** speichert die ganze Karte als Bild mit mehreren Pixeln
+für jede Einheit der Zeichnung, sodass man hineinzoomen und noch lesen kann;
+je größer die Karte, desto weniger, bis zu dem, was ein Bild fassen kann.
+**SVG exportieren** behält jedes Detail bei jedem Zoom. Das
+Objekt-Beziehungsdiagramm hat dieselben zwei Schaltflächen.
 
 #### Eine Rolle anlegen
 
@@ -3120,6 +3212,41 @@ Das Klonen auf ein bereits vorhandenes Schema wird abgelehnt. Das ist ein
 Zusammenführen, und dafür gibt es
 [Zwei Schemas zusammenführen](#59-merging-two-schemas).
 
+**Ein Teil eines Schemas.** Unter **Was kopiert wird** wählen Sie die Arten
+von Objekten und die Namen. Die Kopie wird dann an dem gemessen, was gewählt
+wurde, nicht am ganzen Schema:
+
+- nichts angehakt legt das leere Schema an;
+- eine Tabelle bringt die Sequenzen mit, die ihre Spalten brauchen, ob
+  Sequenzen angehakt sind oder nicht;
+- ein Fremdschlüssel auf eine nicht gewählte Tabelle wird weggelassen und im
+  Bericht dieser Tabelle genannt;
+- eine Auswahl, die etwas Weggelassenes braucht (eine Sicht ohne ihre
+  Tabellen), hält mit der Antwort des Servers an und sagt, wo zu suchen ist.
+  Nichts bleibt zurück.
+
+**Eigentümer und Rechte.** Unberührt gehört die Kopie dem, der das Klonen
+ausführt, und ist niemandem gewährt. Zur Wahl stehen:
+
+- **Eigentümer beibehalten**: jedes Objekt wird dem Eigentümer übergeben, den
+  es in der Quelle hat. Sie müssen als diese Rolle handeln können.
+- **Rechte kopieren**: was in der Quelle direkt an einen Benutzer vergeben
+  ist, wird auf der Kopie wiederholt - auf Schema, Tabellen, Spalten,
+  Sequenzen und Funktionen. Eine Gruppenrolle (eine mit Mitgliedern oder
+  eine, die sich nicht anmelden kann) bekommt dasselbe auf der Kopie nur,
+  wenn sie in der Liste angehakt wird; die für sie im Schema gesetzten
+  Standardrechte folgen dem Haken.
+
+Keine Rolle wird angelegt oder geändert. Welche Gruppen ein neues Schema
+hat, wie sie heißen und wer darin ist, entscheidet der Eigentümer der
+Datenbank: die Rollen auf eigene Weise anlegen und berechtigen, oder hier
+eine vorhandene Gruppenrolle anhaken. Der Dialog listet die Rollen, die in
+der Quelle Rechte haben, mit ihren Mitgliedern auf, bevor etwas läuft.
+
+Eigentümer und Rechte werden zuletzt geschrieben, nach den Zeilen, und die
+Kopie wird vor dem Commit zurückgelesen: Rechte, die nicht denen der Quelle
+entsprechen, machen das ganze Klonen rückgängig.
+
 ### 5.11 Den Eigentümer von allem in einem Schema ändern {#changing-the-owner-of-everything-in-a-schema}
 
 Rechtsklick auf ein Schema → **Eigentümer aller Objekte ändern…**
@@ -3687,6 +3814,87 @@ alles, was sie erreicht, im selben Wartungsfenster anpassen können.
 `postgres`, `template0` und `template1` können nicht umbenannt werden - der
 Dialog verweigert sie - weil initdb und viele Werkzeuge annehmen, dass es diese
 Namen gibt.
+
+### 5.14.1 Eine Datenbank in einen anderen Tablespace verschieben {#moving-a-database-to-another-tablespace}
+
+Rechtsklick auf eine Datenbank -> **Datenbank verwalten** -> **In anderen
+Tablespace verschieben**, oder derselbe Eintrag unter **Datenbank** in der
+Menüleiste.
+
+Die Anweisung ist `ALTER DATABASE "name" SET TABLESPACE "neu"`. PostgreSQL
+kopiert die Dateien der Datenbank in den neuen Tablespace und entfernt dann
+die alten. Die Dauer wächst also mit der Größe der Datenbank, und am neuen Ort
+wird freier Platz für die ganze Datenbank benötigt. PostgreSQL kann nicht
+sagen, wie viel Platz in einem Tablespace frei ist: das vorher auf dem Server
+prüfen.
+
+**Der Tablespace muss vorher existieren.** Ein Tablespace ist ein Verzeichnis
+auf dem Server: es wird dort angelegt, gehört dem Betriebssystembenutzer,
+unter dem PostgreSQL läuft, und bekommt dann mit `CREATE TABLESPACE` einen
+Namen (**Tablespaces verwalten**). Der Dialog listet die Tablespaces des
+Servers auf; einer, auf dem das Recht `CREATE` fehlt, wird angezeigt, kann
+aber nicht gewählt werden.
+
+Was der Dialog zeigt, bevor etwas ausgeführt wird:
+
+- wo die Datenbank jetzt liegt, wie groß sie ist und wie viele Tabellen und
+  Indizes in welchem Tablespace liegen;
+- die genauen Anweisungen in der Reihenfolge ihrer Ausführung;
+- wie viele Verbindungen in diesem Moment zur Datenbank offen sind.
+
+Was nach der Bestätigung geschieht:
+
+1. **Jede andere Verbindung zur Datenbank wird beendet**, auch die der
+   Anwendung selbst. Die Anweisung läuft nicht neben ihnen, und bis zu ihrem
+   Ende kann sich niemand mit der Datenbank verbinden.
+2. Die Verschiebung läuft von einer anderen Datenbank desselben Servers aus,
+   weil PostgreSQL es ablehnt, die Datenbank zu verschieben, in der eine
+   Sitzung ist.
+3. Mit **Auch verschieben, was namentlich in anderen Tablespaces liegt**
+   folgen Tabellen, Indizes und materialisierte Sichten, die mit eigener
+   `TABLESPACE`-Klausel angelegt wurden, in den neuen
+   (`ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ...`). Ohne das bleiben
+   sie, wo sie sind: die einfache Verschiebung nimmt nur mit, was im
+   Standard-Tablespace der Datenbank liegt.
+
+Liegen Relationen dieser Datenbank bereits namentlich im Ziel-Tablespace,
+lehnt PostgreSQL die Verschiebung ab, bis sie wieder im Standard liegen. Der
+Dialog setzt diese Anweisungen an den Anfang und zeigt sie; diese Daten werden
+dann zweimal kopiert.
+
+Was mit der Datenbank geht und was nicht:
+
+- **Sequenzen gehen immer mit.** PostgreSQL kann eine Sequenz nicht
+  namentlich in einen Tablespace legen: sie liegt im Standard der Datenbank,
+  also nimmt die Verschiebung sie mit ihrem aktuellen Wert mit.
+- Tabellen, Indizes (jeder Art), materialisierte Sichten, TOAST-Daten, große
+  Objekte, unlogged Tabellen und alle Partitionen kommen unverändert an.
+  Sichten, Funktionen, Trigger, Rechte und Eigentümer sind Katalogeinträge
+  und gehen mit dem Katalog.
+- Eine Datenbank, deren `default_tablespace` auf den Tablespace zeigt, den
+  sie verlässt, würde ihre nächste Tabelle wieder dort anlegen. Der Lauf
+  setzt diese Einstellung auf den neuen Tablespace und zeigt die Anweisung.
+- `default_tablespace` oder `temp_tablespaces` einer Rolle und die des
+  Servers werden **nicht** geändert. Der Dialog listet sie unter "Von der
+  Verschiebung nicht geändert" auf.
+
+Was die Verschiebung aufhält, gesagt, bevor jemand getrennt wird:
+
+- **Eine vorbereitete Transaktion** in der Datenbank. Sie ist keine Sitzung
+  und kann nicht für Sie beendet werden: mit `COMMIT PREPARED` oder
+  `ROLLBACK PREPARED` abschließen.
+- **Relationen eines anderen Eigentümers** in einem Tablespace, den der Lauf
+  leeren muss, wenn Sie kein Superuser sind. PostgreSQL verschiebt die
+  Relationen eines Tablespace nur, wenn alle Ihnen gehören.
+
+Schlägt eine Anweisung fehl, nachdem andere gelaufen sind, nennt die Meldung
+sie und sagt, wie viele gelaufen sind: jede Anweisung ist für sich
+abgeschlossen, und ein erneutes Öffnen des Dialogs zeigt, wo die Daten jetzt
+liegen.
+
+Nötig sind das Eigentum an der Datenbank (oder Superuser) und `CREATE` auf dem
+Ziel-Tablespace. Der Dialog sagt, was davon fehlt. Die Verschiebung läuft als
+Hintergrundjob und wird mit ihren Anweisungen im Audit-Protokoll festgehalten.
 
 ### 5.15 Erweiterungen, und was „verschieben" tut {#extensions-and-what-move-does}
 

@@ -1,6 +1,6 @@
 # DBApguin User Guide
 
-**For DBApguin 1.0.17**
+**For DBApguin 1.0.18**
 
 DBApguin is a desktop PostgreSQL DBA console. This guide covers every feature
 from a user's point of view, and ships with the application, so it always
@@ -1881,6 +1881,27 @@ another role), sign-in (set a password, lock), and the role itself (limits and
 timeouts, `search_path`, create a role like it, export its DDL, drop). The
 comment is changed in place.
 
+**A password the server will not change.** A role without `LOGIN` takes a
+password too; the server keeps it for the day `LOGIN` is allowed. When the
+server refuses a change with "permission denied", the window that follows says
+which rule it was and what gets past it. Since PostgreSQL 16 the `CREATEROLE`
+attribute reaches only a role the login holds the `ADMIN` option on, which a
+role made by somebody else (a managed service's console) is not: the window
+shows the `GRANT` that gives the option without making you a member that uses
+the role's rights, and on a managed service the way its own console offers.
+
+**Rights that are held and not in use.** Membership passes on a role's
+privileges, not its attributes. A login that is a member of a service's
+administrator role (`cloudsqlsuperuser`, `rds_superuser` and the like) without
+`CREATEROLE` of its own may not change another role's password until the
+session works as that role. The header says so: beside **Rights** it reads
+*not fully effective*, the role's name is grey and has a tick. Ticking it is
+`SET ROLE`, the same switch as **Session, as**: the name turns green, the
+header reads *fully effective*, and everything the application runs goes as
+that role until the tick is taken off. Hover the name to see what is in force
+now and what only after the tick. A refusal that this would have avoided
+offers it in one click: **Work as … and try again**.
+
 **Attributes** are ticks. Ticking one changes nothing yet: the panel shows the
 `ALTER ROLE` that would run, with **Save…** and **Reset**, and the row is marked
 as having an unsaved change. Only the difference is sent. A group role gets
@@ -1969,6 +1990,64 @@ cluster was initialised as and the built-in roles cannot be reassigned, and
 the button says so. **Check before drop…** opens the same check **Drop…** uses.
 
 Row level security policies have a tab of their own when the database has any.
+
+#### Users and roles as a map
+
+`Security & permissions > User & role map` draws every user and role as a card
+and every membership as a line, with the schemas and the database of the
+connection on the right. It is the picture of what the two screens above say
+in rows: who is a member of what, and who holds what where. A role's own menu
+in the sidebar opens the map on that role.
+
+A line says how a membership is used. A solid line is a member that uses the
+role's rights by itself. A dashed line is a member that gets them only after
+`SET ROLE`. A dotted line is a member that can do neither. A green line runs
+from a role to a schema or the database it was granted something in, a thicker
+pink one to what it owns. Each schema card lists who holds what in it, with
+counts: `tables: SELECT 4/4` is SELECT on all four tables of the schema.
+
+Click a role and the rest of the map fades: what stays lit is every role it
+can use, every schema those roles reach, what `PUBLIC` gives everybody, and
+everyone who can reach the role itself. The sentences under the map say the
+same precisely: the roles it is a member of, the ones it reaches through
+them, the roles it may `SET ROLE` to, who may `SET ROLE` to it, and its rights
+schema by schema with where each comes from - its own, through a role, only
+after `SET ROLE`, or as everyone. A name in the sentences takes you to that
+role; `Permissions audit` opens the full audit of the role. Click a schema to
+see everyone who holds something in it and everyone who gets there through a
+role. The box under the map draws the focused role's world alone, laid out
+again so it can be read; **Fit** shows all that is lit.
+
+Users who are members of the same roles, hold nothing of their own and have no
+members share one card that lists them, so forty employees of one team are one
+card and not forty. The box beside the search draws each on a card of its own.
+Built-in `pg_` roles appear when somebody is a member of one.
+
+Roles and memberships are the whole server's. Rights and ownership are those
+of the database you are connected to: connect to another database to see its.
+A superuser needs no grant and is marked as one; the map does not draw a line
+from it to everything.
+
+The window does not scroll: the map takes all the room there is and only it
+moves (wheel to zoom, drag to pan). The title bar switches between the diagram
+and the list; the foot holds search, the display options, the exports and
+**Close**; **Clear focus**, **Fit** and **Auto-layout** stand in the map's
+corner. The object relation map is arranged the same way, with the schema in
+its title bar.
+
+The map shows what the server said when it was read. **Refresh**, in the title
+bar with the time of the read beside it, reads the server again without
+closing the map,
+so a grant made a moment ago is on it. The card in focus stays in focus, also
+when a user who shared a card now has one of their own, and while the same
+cards are on the map the zoom and the cards you moved stay where they were. If
+the server does not answer, the map stays on screen and a notice says why. The
+object relation map has the same button.
+
+**Export PNG** saves the whole map as a picture with several pixels for every
+unit of the drawing, so it can be zoomed into and still read; the larger the
+map, the fewer, up to what a picture can hold. **Export SVG** keeps every
+detail at any zoom. The object relation map has the same two buttons.
 
 #### Creating a role
 
@@ -2998,6 +3077,39 @@ the original.
 Cloning onto a schema that already exists is refused. That is a merge, and
 [Merging two schemas](#59-merging-two-schemas) is the tool for it.
 
+**Part of a schema.** Under **What to copy** you choose the kinds of object and
+the names. The copy is then checked against what you chose, not against the
+whole schema:
+
+- nothing ticked makes the empty schema;
+- a table brings the sequences its columns need, whether or not sequences are
+  ticked;
+- a foreign key to a table you did not choose is left out and named in that
+  table's report;
+- a selection that needs something left out (a view without its tables) stops
+  with the server's answer and says where to look. Nothing is left behind.
+
+**Owners and privileges.** Untouched, the copy is owned by whoever runs the
+clone and granted to nobody. You can choose:
+
+- **Keep the owners**: each object is handed to the owner it has in the source.
+  You have to be able to act as that role.
+- **Copy privileges**: what is granted straight to a user in the source is
+  repeated on the copy - on the schema, tables, columns, sequences and
+  functions. A group role (one with members, or one that cannot log in) gets
+  the same on the copy only if you tick it in the list; the default
+  privileges set for it in the schema follow the tick.
+
+No role is created or changed. Which groups a new schema has, what they are
+called and who is in them is for the owner of the database to decide: make
+the roles your way and grant them, or tick an existing group role here. The
+dialog lists the roles that hold privileges in the source, with their
+members, before anything runs.
+
+Owners and privileges are written last, after the rows, and the copy is read
+back before it is committed: grants that are not the source's roll the whole
+clone back.
+
 ### 5.11 Changing the owner of everything in a schema
 
 Right-click a schema → **Change owner of all objects…**
@@ -3524,6 +3636,79 @@ same maintenance window.
 
 `postgres`, `template0` and `template1` cannot be renamed - the dialog refuses
 them - because initdb and a great deal of tooling assume those names exist.
+
+### 5.14.1 Moving a database to another tablespace {#moving-a-database-to-another-tablespace}
+
+Right-click a database -> **Manage database** -> **Move to another
+tablespace**, or the same entry under **Database** in the menu bar.
+
+The statement is `ALTER DATABASE "name" SET TABLESPACE "new"`. PostgreSQL
+copies the database's files to the new tablespace and then removes the old
+ones, so the time grows with the size of the database and the new place needs
+free room for all of it. PostgreSQL cannot say how much room is free in a
+tablespace: check that on the server before you start.
+
+**The tablespace has to exist first.** A tablespace is a directory on the
+server: it is made there, owned by the operating-system user PostgreSQL runs
+as, and then `CREATE TABLESPACE` gives it a name (**Manage tablespaces**).
+The dialog lists the tablespaces the server has; one you hold no `CREATE`
+privilege on is shown but cannot be chosen.
+
+What the dialog shows before anything runs:
+
+- where the database is now, its size, and how many tables and indexes sit in
+  each tablespace;
+- the exact statements, in the order they will run;
+- how many connections are open on the database at that moment.
+
+What happens when you confirm:
+
+1. **Every other connection to the database is closed**, the application's
+   own included. The statement does not run beside them, and nobody can
+   connect to the database until it ends.
+2. The move runs from another database of the same server, because PostgreSQL
+   refuses to move the database a session is in.
+3. With **Also move what was placed in other tablespaces by name** ticked,
+   tables, indexes and materialized views that were created with their own
+   `TABLESPACE` clause follow into the new one
+   (`ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ...`). Without it they
+   stay where they are: the plain move takes only what lives in the
+   database's default tablespace.
+
+If relations of this database are already in the target tablespace by name,
+PostgreSQL refuses the move until they are back in the default. The dialog
+adds those statements first and shows them; that data is then copied twice.
+
+What goes with the database, and what does not:
+
+- **Sequences always go with it.** PostgreSQL has no way to put a sequence
+  into a tablespace by name: it lives in the database's default, so the move
+  takes it and its current value.
+- Tables, indexes (every kind), materialized views, TOAST data, large
+  objects, unlogged tables and all partitions arrive unchanged. Views,
+  functions, triggers, grants and owners are catalogue entries and move with
+  the catalogue.
+- A database that has `default_tablespace` set to the tablespace it is
+  leaving would create its next table there again. The run changes that
+  setting to the new tablespace and shows the statement.
+- A role's own `default_tablespace` or `temp_tablespaces`, and the server's,
+  are **not** changed. The dialog lists them under "Not changed by the move".
+
+What stops the move, said before anybody is disconnected:
+
+- **A prepared transaction** in the database. It is not a session and cannot
+  be closed for you: finish it with `COMMIT PREPARED` or `ROLLBACK PREPARED`.
+- **Relations of another owner** in a tablespace the run has to empty, when
+  you are not a superuser. PostgreSQL moves a tablespace's relations only if
+  all of them are yours.
+
+If a statement fails after others have run, the message names it and says how
+many ran: each statement is complete on its own, and opening the dialog again
+shows where the data is now.
+
+You need to own the database (or be a superuser) and hold `CREATE` on the
+target tablespace. The dialog says which of the two is missing. The move runs
+as a background job and is written to the audit log with its statements.
 
 ### 5.15 Extensions, and what "move" does
 

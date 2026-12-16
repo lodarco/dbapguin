@@ -1,6 +1,6 @@
 # DBApguin - korisničke upute
 
-**Za DBApguin 1.0.17**
+**Za DBApguin 1.0.18**
 
 *Ove su upute prevedene s engleskog uz pomoć AI-a. Ako je nešto nejasno ili se razlikuje, mjerodavan je engleski izvornik (Pomoć → Korisničke upute, uz engleski jezik sučelja).*
 
@@ -1859,6 +1859,26 @@ prijava (postavi lozinku, zaključaj) i sama rola (ograničenja i timeouti,
 `search_path`, stvori rolu poput nje, izvezi DDL, obriši). Komentar se mijenja
 na mjestu.
 
+**Lozinka koju server ne želi promijeniti.** I rola bez `LOGIN`-a prima
+lozinku; server je čuva za dan kad se `LOGIN` dopusti. Kad server odbije
+promjenu s "permission denied", prozor koji slijedi kaže koje je pravilo u
+pitanju i kako ga zaobići. Od PostgreSQL-a 16 atribut `CREATEROLE` doseže samo
+rolu na kojoj prijava ima opciju `ADMIN`, a rola koju je stvorio netko drugi
+(konzola upravljanog servisa) to nije: prozor pokaže `GRANT` koji daje tu
+opciju, a da ne postanete član koji koristi prava te role, a na upravljanom
+servisu i put koji nudi njegova vlastita konzola.
+
+**Prava koja imate, ali nisu u upotrebi.** Članstvo prenosi prava role, a ne
+njene atribute. Prijava koja je član administratorske role servisa
+(`cloudsqlsuperuser`, `rds_superuser` i slične), a nema vlastiti `CREATEROLE`,
+ne smije promijeniti lozinku druge role dok sesija ne radi kao ta rola.
+Zaglavlje to kaže: uz **Prava** piše *djelomično na snazi*, ime role je sivo i
+ima kvačicu. Kvačica je `SET ROLE`, isti prekidač kao **Sesija, kao**: ime
+postane zeleno, u zaglavlju piše *potpuno na snazi* i sve što aplikacija
+izvršava ide kao ta rola dok se kvačica ne makne. Prijeđite mišem preko imena
+da vidite što je sada na snazi, a što tek s kvačicom. Odbijanje koje bi se
+time izbjeglo nudi to jednim klikom: **Radi kao … i pokušaj ponovno**.
+
 **Atributi** su kvačice. Označavanje još ništa ne mijenja: panel pokaže
 `ALTER ROLE` koji bi se izvršio, uz **Spremi…** i **Poništi**, a redak dobije
 oznaku nespremljene promjene. Šalje se samo razlika. Grupna rola na isti način
@@ -1948,6 +1968,65 @@ ugrađene role ne mogu se premjestiti, i gumb to kaže. **Provjeri prije
 brisanja…** otvara istu provjeru koju koristi **Obriši…**.
 
 Politike zaštite po retku imaju svoju karticu kad ih baza ima.
+
+#### Korisnici i role kao karta
+
+`Sigurnost i ovlaštenja > Karta korisnika i rola` crta svakog korisnika i
+svaku rolu kao karticu, a svako članstvo kao liniju, sa shemama i bazom
+konekcije na desnoj strani. To je slika onoga što dva ekrana iznad govore u
+redovima: tko je član čega i tko gdje što ima. Izbornik same role u bočnoj
+traci otvara kartu na toj roli.
+
+Linija govori kako se članstvo koristi. Puna linija je član koji sam koristi
+prava role. Isprekidana je član koji ih dobiva tek nakon `SET ROLE`. Točkasta
+je član koji ne može ni jedno ni drugo. Zelena linija ide od role do sheme ili
+baze u kojoj joj je nešto dodijeljeno, deblja ružičasta do onoga čega je
+vlasnik. Kartica sheme nabraja tko u njoj što ima, s brojevima:
+`tables: SELECT 4/4` je SELECT na sve četiri tablice sheme.
+
+Kliknite rolu i ostatak karte izblijedi: osvijetljeno ostaje svaka rola koju
+može koristiti, svaka shema do koje te role dosežu, ono što `PUBLIC` daje
+svima, i svi koji mogu doseći nju samu. Rečenice ispod karte govore isto,
+precizno: role kojih je član, one do kojih dolazi preko njih, role u koje
+smije `SET ROLE`, tko smije `SET ROLE` u nju, i njezina prava shemu po shemu
+s izvorom svakog - vlastita, preko role, tek nakon `SET ROLE`, ili kao i svi.
+Ime u rečenicama vodi na tu rolu; `Revizija ovlaštenja` otvara punu reviziju
+role. Kliknite shemu da vidite sve koji u njoj nešto imaju i sve koji do toga
+dolaze preko role. Kvačica ispod karte crta samo svijet role u fokusu,
+ponovno složen da se može čitati; **Prilagodi** prikaže sve što je
+osvijetljeno.
+
+Korisnici koji su članovi istih rola, nemaju ništa vlastito i nemaju članova
+dijele jednu karticu koja ih nabraja, pa je četrdeset zaposlenika jednog tima
+jedna kartica, a ne četrdeset. Kvačica pokraj pretrage crta svakog na
+vlastitoj kartici. Ugrađene `pg_` role pojave se kad je netko član neke od
+njih.
+
+Role i članstva vrijede za cijeli server. Prava i vlasništvo su ona iz baze
+na koju ste spojeni: spojite se na drugu bazu da vidite njezina. Superuseru ne
+treba nijedna dodjela i tako je označen; karta od njega ne crta liniju do
+svega.
+
+Prozor ne skrola: karta uzima sav prostor koji ima i jedino se ona pomiče
+(kotačić za zumiranje, povlačenje za pomicanje). Naslovna traka prebacuje
+između dijagrama i popisa; dno drži pretragu, opcije prikaza, izvoz i
+**Zatvori**; **Ukloni fokus**, **Prilagodi** i **Automatski raspored** stoje u
+kutu karte. Karta relacija objekata složena je jednako, sa shemom u naslovnoj
+traci.
+
+Karta pokazuje ono što je server rekao kad je pročitana. **Osvježi**, u
+naslovnoj traci s vremenom čitanja uz sebe, ponovno čita server bez zatvaranja
+karte, pa je
+dodjela napravljena maloprije na njoj. Kartica u fokusu ostaje u fokusu, i
+kad korisnik koji je dijelio karticu sada ima vlastitu, a dok su na karti iste
+kartice, zum i pomaknute kartice ostaju gdje su bili. Ako server ne odgovori,
+karta ostaje na ekranu, a obavijest kaže zašto. Karta relacija objekata ima
+isti gumb.
+
+**Izvezi PNG** sprema cijelu kartu kao sliku s nekoliko piksela za svaku
+jedinicu crteža, pa se može zumirati i dalje čitati; što je karta veća, to ih
+je manje, do onoga što slika može primiti. **Izvezi SVG** čuva svaki detalj
+pri bilo kojem zumu. Karta relacija objekata ima ista dva gumba.
 
 #### Stvaranje role
 
@@ -2928,6 +3007,37 @@ originalom.
 Kloniranje u shemu koja već postoji se odbija. To je spajanje, a za to služi
 [Spajanje dviju shema](#59-merging-two-schemas).
 
+**Dio sheme.** Pod **Što kopirati** biraš vrste objekata i imena. Kopija se
+tada provjerava prema onome što si odabrao, ne prema cijeloj shemi:
+
+- ništa označeno stvara praznu shemu;
+- tablica donosi sekvence koje njezini stupci trebaju, bile sekvence označene
+  ili ne;
+- strani ključ prema tablici koju nisi odabrao izostavlja se i navodi u
+  izvještaju te tablice;
+- izbor koji treba nešto izostavljeno (pogled bez svojih tablica) staje s
+  odgovorom servera i kaže gdje pogledati. Ništa ne ostaje za njim.
+
+**Vlasnici i ovlasti.** Ako se ne dira, kopija je u vlasništvu onoga tko
+pokreće kloniranje i nije dodijeljena nikome. Možeš odabrati:
+
+- **Zadrži vlasnike**: svaki se objekt predaje vlasniku kojeg ima u izvoru.
+  Moraš moći raditi u ime te role.
+- **Kopiraj ovlasti**: ono što je u izvoru dodijeljeno izravno korisniku
+  ponavlja se na kopiji - na shemi, tablicama, stupcima, sekvencama i
+  funkcijama. Grupna rola (ona s članovima ili ona koja se ne može prijaviti)
+  dobiva isto na kopiji samo ako je označiš u popisu; zadane ovlasti
+  postavljene za nju u shemi prate tu kvačicu.
+
+Nijedna rola se ne stvara i ne mijenja. Koje grupe ima nova shema, kako se
+zovu i tko je u njima odlučuje vlasnik baze: napravi role po svome i dodijeli
+im ovlasti, ili ovdje označi postojeću grupnu rolu. Dijalog prije pokretanja
+nabroji role koje imaju ovlasti u izvoru, s njihovim članovima.
+
+Vlasnici i ovlasti upisuju se zadnji, nakon redaka, a kopija se prije
+potvrde ponovno pročita: ovlasti koje nisu kao u izvoru poništavaju cijelo
+kloniranje.
+
 ### 5.11 Promjena vlasnika svega u shemi {#changing-the-owner-of-everything-in-a-schema}
 
 Desni klik na shemu → **Promijeni vlasnika svih objekata…**
@@ -3442,6 +3552,79 @@ sve što je doseže u istom prozoru za održavanje.
 
 `postgres`, `template0` i `template1` ne mogu se preimenovati - dijalog ih
 odbija - jer initdb i mnogo alata pretpostavljaju da ta imena postoje.
+
+### 5.14.1 Premještanje baze u drugi tablespace {#moving-a-database-to-another-tablespace}
+
+Desni klik na bazu -> **Upravljanje bazom** -> **Premjesti u drugi
+tablespace**, ili ista stavka pod **Baza podataka** u traci izbornika.
+
+Naredba je `ALTER DATABASE "naziv" SET TABLESPACE "novi"`. PostgreSQL kopira
+datoteke baze u novi tablespace, pa briše stare, tako da trajanje raste s
+veličinom baze, a na novom mjestu treba slobodnog prostora za cijelu bazu.
+PostgreSQL ne zna koliko je prostora slobodno u tablespaceu: provjeri to na
+serveru prije početka.
+
+**Tablespace mora već postojati.** Tablespace je direktorij na serveru:
+napravi se tamo, u vlasništvu korisnika operativnog sustava pod kojim radi
+PostgreSQL, a zatim mu `CREATE TABLESPACE` daje ime (**Upravljanje
+tablespaceovima**). Dijalog nudi tablespaceove koje server ima; onaj na kojem
+nemaš ovlast `CREATE` je prikazan, ali se ne može odabrati.
+
+Što dijalog pokaže prije nego se išta izvrši:
+
+- gdje je baza sada, koliko zauzima i koliko tablica i indeksa stoji u kojem
+  tablespaceu;
+- točne naredbe, redom kojim će se izvršiti;
+- koliko je veza u tom trenutku otvoreno na bazi.
+
+Što se događa kad potvrdiš:
+
+1. **Sve druge veze na bazu se prekidaju**, uključujući veze same aplikacije.
+   Naredba se ne izvršava dok postoje, i nitko se ne može spojiti na bazu dok
+   ne završi.
+2. Premještanje se izvršava iz druge baze istog servera, jer PostgreSQL
+   odbija premjestiti bazu u kojoj je sesija.
+3. Uz označeno **Premjesti i ono što je imenom stavljeno u druge
+   tablespaceove**, tablice, indeksi i materijalizirani pogledi stvoreni s
+   vlastitom odredbom `TABLESPACE` idu za bazom u novi
+   (`ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ...`). Bez toga ostaju
+   gdje jesu: samo premještanje nosi ono što živi u zadanom tablespaceu baze.
+
+Ako su relacije ove baze već imenom u odredišnom tablespaceu, PostgreSQL
+odbija premještanje dok se ne vrate u zadani. Dijalog te naredbe doda na
+početak i pokaže ih; ti se podaci tada kopiraju dvaput.
+
+Što ide s bazom, a što ne:
+
+- **Sekvence uvijek idu s bazom.** PostgreSQL ne može sekvencu staviti u
+  tablespace po imenu: ona živi u zadanom tablespaceu baze, pa je
+  premještanje nosi zajedno s trenutnom vrijednošću.
+- Tablice, indeksi (svih vrsta), materijalizirani pogledi, TOAST podaci,
+  veliki objekti, unlogged tablice i sve particije stižu nepromijenjeni.
+  Pogledi, funkcije, okidači, ovlasti i vlasnici su zapisi u katalogu i idu
+  s katalogom.
+- Baza kojoj je `default_tablespace` postavljen na tablespace iz kojeg
+  odlazi sljedeću bi tablicu opet napravila tamo. Posao tu postavku mijenja
+  na novi tablespace i pokaže naredbu.
+- Vlastiti `default_tablespace` ili `temp_tablespaces` neke role, i oni na
+  serveru, **ne** mijenjaju se. Dijalog ih nabroji pod "Premještanje ne
+  mijenja".
+
+Što zaustavlja premještanje, a kaže se prije nego se ikoga odspoji:
+
+- **Pripremljena transakcija** u bazi. Ona nije sesija i ne može se prekinuti
+  umjesto tebe: završi je s `COMMIT PREPARED` ili `ROLLBACK PREPARED`.
+- **Relacije drugog vlasnika** u tablespaceu koji posao mora isprazniti, kad
+  nisi superuser. PostgreSQL premješta relacije tablespacea samo ako su sve
+  tvoje.
+
+Ako neka naredba ne uspije nakon što su se druge izvršile, poruka je imenuje
+i kaže koliko ih se izvršilo: svaka naredba je cjelina za sebe, a ponovno
+otvaranje dijaloga pokaže gdje su podaci sada.
+
+Moraš biti vlasnik baze (ili superuser) i imati `CREATE` na odredišnom
+tablespaceu. Dijalog kaže što od toga nedostaje. Premještanje radi kao posao
+u pozadini i upisuje se u revizijski zapis zajedno s naredbama.
 
 ### 5.15 Ekstenzije i što radi "premjesti" {#extensions-and-what-move-does}
 

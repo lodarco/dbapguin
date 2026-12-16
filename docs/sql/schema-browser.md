@@ -1,6 +1,6 @@
 # Schema browser
 
-[All parts](README.md) · 354 statements
+[All parts](README.md) · 360 statements
 
 ## api/schema/acl.py
 
@@ -1888,7 +1888,7 @@ SELECT c.relname AS name
 SELECT increment_by, min_value, max_value, is_cycled AS cycle, cache_value AS cache_size, last_value FROM {fq}
 ```
 
-`_verify_schema_copy._not_valid` line 1580
+`_verify_schema_copy._not_valid` line 1605
 
 ```sql
 SELECT COALESCE(c.relname, t.typname)::text AS owner, co.conname::text AS con
@@ -1900,7 +1900,7 @@ SELECT COALESCE(c.relname, t.typname)::text AS owner, co.conname::text AS con
  ORDER BY 1, 2
 ```
 
-`_verify_schema_copy` line 1602
+`_verify_schema_copy` line 1627
 
 ```sql
 SELECT c.relname AS name FROM pg_catalog.pg_class c
@@ -1910,7 +1910,7 @@ SELECT t.typname FROM pg_catalog.pg_type t
   JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = %s
 ```
 
-`_verify_schema_copy` line 1622
+`_verify_schema_copy` line 1647
 
 ```sql
 SELECT s.relname AS name
@@ -1926,7 +1926,7 @@ SELECT s.relname AS name
  ORDER BY 1
 ```
 
-`_verify_schema_copy` line 1641
+`_verify_schema_copy` line 1667
 
 ```sql
 SELECT i.relname AS name
@@ -1937,7 +1937,7 @@ SELECT i.relname AS name
  ORDER BY 1
 ```
 
-`_verify_schema_copy` line 1661
+`_verify_schema_copy` line 1687
 
 ```sql
 SELECT c.relname AS name
@@ -1948,13 +1948,25 @@ SELECT c.relname AS name
  ORDER BY c.relname
 ```
 
-`_verify_schema_copy` line 1675
+`_verify_schema_copy` line 1703
 
 ```sql
 SELECT (SELECT count(*) FROM %s.%s%s) AS a, (SELECT count(*) FROM %s.%s) AS b
 ```
 
-`_outside_partitions` line 1807
+`_clone_role_plan` line 1826
+
+```sql
+SELECT rolname::text AS name, rolcanlogin AS logs_in FROM pg_catalog.pg_roles WHERE rolname = ANY(%s)
+```
+
+`_clone_role_plan` line 1829
+
+```sql
+SELECT g.rolname::text AS grp, m.rolname::text AS member   FROM pg_catalog.pg_auth_members am   JOIN pg_catalog.pg_roles g ON g.oid = am.roleid   JOIN pg_catalog.pg_roles m ON m.oid = am.member  WHERE g.rolname = ANY(%s) ORDER BY 1, 2
+```
+
+`_outside_partitions` line 2059
 
 ```sql
 WITH RECURSIVE t(oid) AS (
@@ -1969,121 +1981,147 @@ SELECT c.oid::regclass::text AS rel FROM t
  ORDER BY 1
 ```
 
-`api_schema_clone` line 1943
+`api_schema_clone` line 2195
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`api_schema_clone` line 1946
+`api_schema_clone` line 2198
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`api_schema_clone` line 1980
+`api_schema_clone` line 2232
 
 ```sql
 SELECT usesuper FROM pg_user WHERE usename = current_user
 ```
 
-`api_schema_clone` line 2059
+`api_schema_clone` line 2289
+
+```sql
+SELECT current_user::text AS me
+```
+
+`api_schema_clone` line 2292
+
+```sql
+SELECT r.rolname::text AS name, pg_has_role(r.oid, 'MEMBER') AS can   FROM pg_catalog.pg_roles r WHERE r.rolname = ANY(%s) ORDER BY 1
+```
+
+`api_schema_clone` line 2341
 
 ```sql
 CREATE SCHEMA {qi(tgt)};
 ```
 
-**st** - `api_schema_clone` line 2148
+`api_schema_clone` line 2342
+
+```sql
+-- the functions are created before the tables they read: their bodies are not
+-- checked until they run (inside BEGIN ... COMMIT, as this script is meant to be run)
+SET LOCAL check_function_bodies = off;
+```
+
+**st** - `api_schema_clone` line 2433
 
 ```sql
 INSERT INTO {qi(tgt)}.{qi(t)} ({collist}){override} SELECT {', '.join(sel)} FROM {only}{qi(src)}.{qi(t)}{where};
 ```
 
-`api_schema_clone` line 2162
+`api_schema_clone` line 2447
 
 ```sql
 SET LOCAL row_security = off;
 ```
 
-`api_schema_clone` line 2164
+`api_schema_clone` line 2449
 
 ```sql
 RESET row_security;
 ```
 
-`api_schema_clone` line 2172
+`api_schema_clone` line 2457
 
 ```sql
 SELECT setval({_literal_str(qi(tgt) + '.' + qi(s))}, (SELECT last_value FROM {qi(src)}.{qi(s)}), (SELECT is_called FROM {qi(src)}.{qi(s)}));
 ```
 
-`api_schema_clone` line 2193
+`api_schema_clone` line 2478
 
 ```sql
 SELECT setval({tgt_seq}, COALESCE({src_last}, 1), {src_last} IS NOT NULL);
 ```
 
-**st** - `api_schema_clone` line 2204
+**st** - `api_schema_clone` line 2489
 
 ```sql
 ALTER TABLE {qi(tgt)}.{qi(t)} ADD CONSTRAINT {qi(cn)} {cdef.replace('{SCHEMA}.', qi(tgt) + '.').rstrip().rstrip(';')};
 ```
 
-**st** - `api_schema_clone` line 2209
+**st** - `api_schema_clone` line 2494
 
 ```sql
 ALTER TABLE {qi(tgt)}.{qi(t)} ADD CONSTRAINT {qi(cn)} NOT NULL {qi(col)} NOT VALID;
 ```
 
-**st** - `api_schema_clone` line 2216
+**st** - `api_schema_clone` line 2501
 
 ```sql
 ALTER DOMAIN {qi(tgt)}.{qi(dn)} ADD CONSTRAINT {qi(cn)} {cdef.replace('{SCHEMA}.', qi(tgt) + '.').rstrip().rstrip(';')};
 ```
 
-`api_schema_clone` line 2260
+`api_schema_clone` line 2545
 
 ```sql
 COMMENT ON POLICY {qi(pn)} ON {qi(tgt)}.{qi(t)} IS {_literal_str(pc)};
 ```
 
-`api_schema_clone` line 2275
+`api_schema_clone` line 2560
 
 ```sql
 REFRESH MATERIALIZED VIEW {qi(tgt)}.{qi(n)};
 ```
 
-`api_schema_compare` line 2461
+`api_schema_clone` line 2618
+
+```sql
+SET LOCAL check_function_bodies = off
+```
+
+`api_schema_compare` line 2780
 
 ```sql
 SELECT rolname FROM pg_catalog.pg_roles
 ```
 
-`api_schema_apply_sync` line 2717
+`api_schema_apply_sync` line 3036
 
 ```sql
 SELECT current_setting('server_version_num')::int, split_part(current_setting('server_version'), ' ', 1)
 ```
 
-`api_schema_apply_sync` line 2728
+`api_schema_apply_sync` line 3047
 
 ```sql
 SELECT pg_catalog.current_setting('search_path')
 ```
 
-`api_schema_apply_sync` line 2730
+`api_schema_apply_sync` line 3049
 
 ```sql
 SELECT pg_catalog.set_config('search_path', '', false)
 ```
 
-`api_schema_apply_sync` line 2741
+`api_schema_apply_sync` line 3060
 
 ```sql
 SELECT to_regclass(%s) IS NOT NULL
 ```
 
-`api_schema_apply_sync` line 2750
+`api_schema_apply_sync` line 3069
 
 ```sql
 SELECT pg_catalog.set_config('search_path', %s, false)

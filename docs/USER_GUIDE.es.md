@@ -1,6 +1,6 @@
 # DBApguin - Guía de usuario
 
-**Para DBApguin 1.0.17**
+**Para DBApguin 1.0.18**
 
 *Esta guía se ha traducido del inglés con ayuda de IA. Si algo no está claro o difiere, prevalece el original en inglés (Ayuda → Guía de usuario, con la interfaz en inglés).*
 
@@ -1950,6 +1950,29 @@ privilegios a otro rol), inicio de sesión (poner contraseña, bloquear) y el
 propio rol (límites y tiempos límite, `search_path`, crear un rol como él,
 exportar su DDL, eliminar). El comentario se cambia en el sitio.
 
+**Una contraseña que el servidor no quiere cambiar.** Un rol sin `LOGIN`
+también admite contraseña; el servidor la guarda para el día en que se permita
+`LOGIN`. Cuando el servidor rechaza un cambio con "permission denied", la
+ventana que sigue dice qué regla fue y cómo superarla. Desde PostgreSQL 16 el
+atributo `CREATEROLE` solo alcanza a un rol sobre el que el inicio de sesión
+tiene la opción `ADMIN`, y un rol creado por otro (la consola de un servicio
+gestionado) no lo es: la ventana muestra el `GRANT` que da la opción sin
+convertirle en un miembro que use los derechos del rol y, en un servicio
+gestionado, el camino que ofrece su propia consola.
+
+**Derechos que se tienen y no se usan.** La membresía transmite los
+privilegios de un rol, no sus atributos. Un inicio de sesión que es miembro
+del rol administrador de un servicio (`cloudsqlsuperuser`, `rds_superuser` y
+similares) sin `CREATEROLE` propio no puede cambiar la contraseña de otro rol
+hasta que la sesión trabaje como ese rol. La cabecera lo dice: junto a
+**Permisos** se lee *efecto parcial*, el nombre del rol está en gris y tiene
+una casilla. Marcarla es `SET ROLE`, el mismo interruptor que **Sesión,
+como**: el nombre se vuelve verde, la cabecera dice *efecto pleno* y todo lo
+que ejecuta la aplicación va como ese rol hasta que se desmarque. Pase el
+ratón sobre el nombre para ver qué está en vigor ahora y qué solo tras marcar.
+Un rechazo que esto habría evitado lo ofrece en un clic: **Trabajar como … y
+reintentar**.
+
 **Los atributos** son casillas. Marcar una todavía no cambia nada: el panel
 muestra el `ALTER ROLE` que se ejecutaría, con **Guardar…** y **Restablecer**,
 y la fila queda marcada con un cambio sin guardar. Solo se envía la
@@ -2048,6 +2071,70 @@ misma comprobación que usa **Eliminar…**.
 
 Las políticas de seguridad de fila tienen su propia pestaña cuando la base de
 datos tiene alguna.
+
+#### Usuarios y roles como mapa
+
+`Seguridad y permisos > Mapa de usuarios y roles` dibuja cada usuario y cada
+rol como una tarjeta y cada membresía como una línea, con los esquemas y la
+base de datos de la conexión a la derecha. Es la imagen de lo que las dos
+pantallas anteriores dicen en filas: quién es miembro de qué y quién tiene
+qué y dónde. El menú del propio rol en la barra lateral abre el mapa en ese
+rol.
+
+Una línea dice cómo se usa una membresía. Una línea continua es un miembro
+que usa los derechos del rol por sí solo. Una discontinua es un miembro que
+los obtiene solo tras `SET ROLE`. Una punteada es un miembro que no puede
+ninguna de las dos cosas. Una línea verde va de un rol a un esquema o a la
+base de datos donde se le concedió algo, una rosa más gruesa a lo que posee.
+Cada tarjeta de esquema enumera quién tiene qué en él, con números:
+`tables: SELECT 4/4` es SELECT sobre las cuatro tablas del esquema.
+
+Haga clic en un rol y el resto del mapa se atenúa: queda iluminado cada rol
+que puede usar, cada esquema al que llegan esos roles, lo que `PUBLIC` da a
+todos, y todos los que pueden alcanzar al propio rol. Las frases bajo el mapa
+dicen lo mismo con precisión: los roles de los que es miembro, los que
+alcanza a través de ellos, los roles a los que puede hacer `SET ROLE`, quién
+puede hacer `SET ROLE` a él, y sus derechos esquema por esquema con el origen
+de cada uno - propios, a través de un rol, solo tras `SET ROLE`, o como
+todos. Un nombre en las frases lleva a ese rol; `Auditoría de permisos` abre
+la auditoría completa del rol. Haga clic en un esquema para ver a todos los
+que tienen algo en él y a todos los que llegan allí a través de un rol. La
+casilla bajo el mapa dibuja solo el mundo del rol enfocado, dispuesto de
+nuevo para poder leerlo; **Ajustar** muestra todo lo iluminado.
+
+Los usuarios que son miembros de los mismos roles, no tienen nada propio y
+no tienen miembros comparten una tarjeta que los enumera: cuarenta empleados
+de un equipo son una tarjeta y no cuarenta. La casilla junto a la búsqueda
+dibuja a cada uno en su propia tarjeta. Los roles integrados `pg_` aparecen
+cuando alguien es miembro de uno.
+
+Los roles y las membresías son de todo el servidor. Los derechos y la
+propiedad son los de la base de datos a la que está conectado: conéctese a
+otra para ver los suyos. Un superusuario no necesita concesiones y está
+marcado como tal; el mapa no dibuja una línea desde él hacia todo.
+
+La ventana no se desplaza: el mapa ocupa todo el espacio que hay y solo él
+se mueve (rueda para ampliar, arrastrar para desplazar). La barra de título
+cambia entre el diagrama y la lista; el pie contiene la búsqueda, las opciones
+de visualización, las exportaciones y **Cerrar**; **Quitar el foco**,
+**Ajustar** y **Diseño automático** están en la esquina del mapa. El mapa de
+relaciones de objetos está dispuesto igual, con el esquema en su barra de
+título.
+
+El mapa muestra lo que dijo el servidor cuando se leyó. **Actualizar**, en la
+barra de título con la hora de la lectura al lado, vuelve a leer el servidor
+sin cerrar el mapa, de modo que una concesión hecha hace un momento aparece en él.
+La tarjeta enfocada sigue enfocada, también cuando un usuario que compartía
+una tarjeta ahora tiene la suya, y mientras el mapa tenga las mismas tarjetas,
+el zoom y las tarjetas movidas se quedan donde estaban. Si el servidor no
+responde, el mapa sigue en pantalla y un aviso dice por qué. El mapa de
+relaciones de objetos tiene el mismo botón.
+
+**Exportar PNG** guarda todo el mapa como imagen con varios píxeles por cada
+unidad del dibujo, de modo que se puede ampliar y seguir leyendo; cuanto
+mayor es el mapa, menos, hasta lo que una imagen puede contener. **Exportar
+SVG** conserva cada detalle con cualquier zoom. El mapa de relaciones de
+objetos tiene los mismos dos botones.
 
 #### Crear un rol
 
@@ -3039,6 +3126,41 @@ y recuento de filas se compara con el original.
 Clonar sobre un esquema que ya existe se rechaza. Eso es una fusión, y para eso
 está [Fusionar dos esquemas](#59-merging-two-schemas).
 
+**Parte de un esquema.** En **Qué copiar** eliges los tipos de objeto y los
+nombres. La copia se comprueba entonces contra lo que elegiste, no contra el
+esquema entero:
+
+- nada marcado crea el esquema vacío;
+- una tabla trae las secuencias que necesitan sus columnas, estén o no
+  marcadas las secuencias;
+- una clave foránea a una tabla que no elegiste se omite y se nombra en el
+  informe de esa tabla;
+- una selección que necesita algo omitido (una vista sin sus tablas) se
+  detiene con la respuesta del servidor y dice dónde mirar. No queda nada
+  atrás.
+
+**Propietarios y privilegios.** Sin tocar nada, la copia pertenece a quien
+ejecuta la clonación y no se concede a nadie. Puedes elegir:
+
+- **Mantener los propietarios**: cada objeto se entrega al propietario que
+  tiene en el origen. Tienes que poder actuar como ese rol.
+- **Copiar privilegios**: lo que en el origen está concedido directamente a
+  un usuario se repite en la copia - en el esquema, las tablas, las
+  columnas, las secuencias y las funciones. Un rol de grupo (uno con
+  miembros, o uno que no puede iniciar sesión) recibe lo mismo en la copia
+  solo si lo marcas en la lista; los privilegios predeterminados fijados
+  para él en el esquema siguen a la marca.
+
+No se crea ni se cambia ningún rol. Qué grupos tiene un esquema nuevo, cómo
+se llaman y quién está en ellos lo decide el propietario de la base de datos:
+crea los roles a tu manera y concédeles los privilegios, o marca aquí un rol
+de grupo existente. El diálogo lista los roles que tienen privilegios en el
+origen, con sus miembros, antes de ejecutar nada.
+
+Los propietarios y los privilegios se escriben al final, después de las
+filas, y la copia se vuelve a leer antes de confirmarla: unos privilegios que
+no son los del origen deshacen toda la clonación.
+
 ### 5.11 Cambiar el propietario de todo en un esquema {#changing-the-owner-of-everything-in-a-schema}
 
 Clic derecho en un esquema → **Cambiar el propietario de todos los objetos…**
@@ -3583,6 +3705,84 @@ que la alcanza en la misma ventana de mantenimiento.
 `postgres`, `template0` y `template1` no se pueden renombrar - el diálogo los
 rechaza - porque initdb y muchísimas herramientas dan por hecho que esos
 nombres existen.
+
+### 5.14.1 Mover una base de datos a otro tablespace {#moving-a-database-to-another-tablespace}
+
+Clic derecho en una base de datos -> **Gestionar base de datos** -> **Mover a
+otro tablespace**, o la misma entrada en **Base de datos** en la barra de
+menús.
+
+La sentencia es `ALTER DATABASE "nombre" SET TABLESPACE "nuevo"`. PostgreSQL
+copia los archivos de la base de datos al nuevo tablespace y luego elimina los
+antiguos, así que el tiempo crece con el tamaño de la base de datos y el nuevo
+lugar necesita espacio libre para toda ella. PostgreSQL no sabe cuánto espacio
+queda libre en un tablespace: compruébalo en el servidor antes de empezar.
+
+**El tablespace tiene que existir antes.** Un tablespace es un directorio en
+el servidor: se crea allí, propiedad del usuario del sistema operativo con el
+que se ejecuta PostgreSQL, y después `CREATE TABLESPACE` le da nombre
+(**Gestionar tablespaces**). El diálogo lista los tablespaces del servidor;
+uno sobre el que no tienes el privilegio `CREATE` se muestra, pero no se puede
+elegir.
+
+Lo que muestra el diálogo antes de ejecutar nada:
+
+- dónde está ahora la base de datos, cuánto ocupa y cuántas tablas e índices
+  hay en cada tablespace;
+- las sentencias exactas, en el orden en que se ejecutarán;
+- cuántas conexiones hay abiertas a la base de datos en ese momento.
+
+Lo que ocurre al confirmar:
+
+1. **Se cierran todas las demás conexiones a la base de datos**, incluidas las
+   de la propia aplicación. La sentencia no se ejecuta junto a ellas, y nadie
+   puede conectarse a la base de datos hasta que termine.
+2. El traslado se ejecuta desde otra base de datos del mismo servidor, porque
+   PostgreSQL se niega a mover la base de datos en la que hay una sesión.
+3. Con **Mover también lo que se colocó por nombre en otros tablespaces**
+   marcado, las tablas, índices y vistas materializadas creadas con su propia
+   cláusula `TABLESPACE` siguen al nuevo
+   (`ALTER TABLE ALL IN TABLESPACE ... SET TABLESPACE ...`). Sin ello se
+   quedan donde están: el traslado simple solo lleva lo que vive en el
+   tablespace predeterminado de la base de datos.
+
+Si ya hay relaciones de esta base de datos en el tablespace de destino por
+nombre, PostgreSQL rechaza el traslado hasta que vuelvan al predeterminado. El
+diálogo añade esas sentencias al principio y las muestra; esos datos se copian
+entonces dos veces.
+
+Qué va con la base de datos y qué no:
+
+- **Las secuencias siempre van con ella.** PostgreSQL no puede poner una
+  secuencia en un tablespace por nombre: vive en el predeterminado de la base
+  de datos, así que el traslado se la lleva con su valor actual.
+- Las tablas, los índices (de cualquier tipo), las vistas materializadas, los
+  datos TOAST, los objetos grandes, las tablas unlogged y todas las
+  particiones llegan sin cambios. Las vistas, funciones, disparadores,
+  permisos y propietarios son entradas del catálogo y van con él.
+- Una base de datos con `default_tablespace` apuntando al tablespace que
+  abandona volvería a crear allí su siguiente tabla. La ejecución cambia ese
+  ajuste al nuevo tablespace y muestra la sentencia.
+- El `default_tablespace` o `temp_tablespaces` propio de un rol, y los del
+  servidor, **no** se cambian. El diálogo los lista bajo "El traslado no
+  cambia".
+
+Qué detiene el traslado, dicho antes de desconectar a nadie:
+
+- **Una transacción preparada** en la base de datos. No es una sesión y no se
+  puede cerrar por ti: termínala con `COMMIT PREPARED` o `ROLLBACK PREPARED`.
+- **Relaciones de otro propietario** en un tablespace que la ejecución tiene
+  que vaciar, cuando no eres superusuario. PostgreSQL solo mueve las
+  relaciones de un tablespace si todas son tuyas.
+
+Si una sentencia falla después de que otras se hayan ejecutado, el mensaje la
+nombra y dice cuántas se ejecutaron: cada sentencia es completa por sí misma,
+y abrir de nuevo el diálogo muestra dónde están ahora los datos.
+
+Necesitas ser propietario de la base de datos (o superusuario) y tener
+`CREATE` sobre el tablespace de destino. El diálogo dice cuál de los dos
+falta. El traslado se ejecuta como trabajo en segundo plano y queda en el
+registro de auditoría con sus sentencias.
 
 ### 5.15 Extensiones, y qué hace «mover» {#extensions-and-what-move-does}
 

@@ -1,6 +1,6 @@
 # Database tools
 
-[All parts](README.md) · 562 statements
+[All parts](README.md) · 582 statements
 
 ## api/autovacuum.py
 
@@ -529,81 +529,82 @@ SELECT nspname,
 `api_db_assumable_roles` line 381
 
 ```sql
-SELECT r.rolname, r.rolinherit, r.rolsuper, r.rolcanlogin
+SELECT r.rolname, r.rolinherit, r.rolsuper, r.rolcanlogin,
+       r.rolcreaterole, r.rolcreatedb
 FROM pg_catalog.pg_roles r
 WHERE pg_catalog.pg_has_role(session_user, r.oid, 'MEMBER')
   AND r.rolname NOT LIKE 'pg\_%%'
 ORDER BY (r.rolname = session_user) DESC, r.rolname
 ```
 
-`api_db_ping` line 414
+`api_db_ping` line 419
 
 ```sql
 SELECT current_database(), current_user
 ```
 
-`_role_privs` line 436
+`_role_privs` line 441
 
 ```sql
 SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolcanlogin
 FROM pg_roles WHERE rolname = current_user
 ```
 
-`api_db_acting_role` line 494
+`api_db_acting_role` line 499
 
 ```sql
 SELECT current_user, session_user, current_database()
 ```
 
-`_replica_lag_sql` line 527
+`_replica_lag_sql` line 532
 
 ```sql
 SELECT {repl}::text, {recv}::text, {diff}({recv}, {repl}),        pg_last_xact_replay_timestamp(),        extract(epoch FROM now() - pg_last_xact_replay_timestamp())
 ```
 
-`api_db_databases` line 591
+`api_db_databases` line 596
 
 ```sql
 SELECT datname FROM pg_database WHERE datistemplate = false ORDER BY datname
 ```
 
-`api_db_databases` line 602
+`api_db_databases` line 607
 
 ```sql
 SELECT current_setting('server_version') AS v, current_setting('server_version_num') AS n
 ```
 
-`api_db_databases` line 612
+`api_db_databases` line 617
 
 ```sql
 SELECT pg_is_in_recovery()
 ```
 
-`api_db_databases` line 624
+`api_db_databases` line 629
 
 ```sql
 SELECT current_user, current_database(), session_user
 ```
 
-`api_db_databases` line 672
+`api_db_databases` line 677
 
 ```sql
 SELECT status, sender_host, sender_port FROM pg_stat_wal_receiver LIMIT 1
 ```
 
-`api_db_databases` line 684
+`api_db_databases` line 689
 
 ```sql
 SELECT count(*) FROM pg_stat_replication
 ```
 
-`api_db_sequences_export` line 769
+`api_db_sequences_export` line 774
 
 ```sql
 SELECT current_setting('server_version_num')::int AS n
 ```
 
-**sql** - `api_db_sequences_export` line 777
+**sql** - `api_db_sequences_export` line 782
 
 ```sql
 SELECT s.schemaname,
@@ -637,31 +638,31 @@ WHERE s.schemaname NOT IN ('pg_catalog','information_schema')
   AND s.schemaname NOT LIKE 'pg_temp_%%'
 ```
 
-`api_db_sequences_export` line 840
+`api_db_sequences_export` line 845
 
 ```sql
 CREATE SEQUENCE IF NOT EXISTS {fq}
 ```
 
-`api_db_sequences_export` line 853
+`api_db_sequences_export` line 858
 
 ```sql
 ALTER SEQUENCE {fq} OWNED BY {q_ident(parts[0])}.{q_ident(parts[1])}.{q_ident(parts[2])};
 ```
 
-`api_db_sequences_export` line 862
+`api_db_sequences_export` line 867
 
 ```sql
 SELECT setval({lit}::regclass, {str(int(lv))}, true);
 ```
 
-`api_db_sequences_export` line 866
+`api_db_sequences_export` line 871
 
 ```sql
 SELECT setval({lit}::regclass, {str(int(r['start_value'] or 1))}, false);
 ```
 
-`api_db_sequences_import_preview` line 958
+`api_db_sequences_import_preview` line 963
 
 ```sql
 SELECT 1 FROM pg_attribute a
@@ -671,7 +672,7 @@ SELECT 1 FROM pg_attribute a
    AND a.attnum > 0 AND NOT a.attisdropped
 ```
 
-`api_db_sequences_import_preview` line 966
+`api_db_sequences_import_preview` line 971
 
 ```sql
 SELECT 1 FROM pg_attribute a
@@ -680,76 +681,70 @@ SELECT 1 FROM pg_attribute a
    AND a.attnum > 0 AND NOT a.attisdropped
 ```
 
-`api_db_sequences_import` line 1054
+`api_db_sequences_import` line 1059
 
 ```sql
 CREATE SEQUENCE IF NOT EXISTS {name}{f' {opts}' if opts else ''}
 ```
 
-**ddl** - `api_db_create` line 1131
+**ddl** - `api_db_create` line 1136
 
 ```sql
 CREATE DATABASE "{new_dbname}" ENCODING '{encoding}' TEMPLATE "{template}"
 ```
 
-`api_db_clone` line 1216
+`api_db_clone` line 1221
 
 ```sql
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()
 ```
 
-**ddl** - `api_db_clone` line 1220
+**ddl** - `api_db_clone` line 1225
 
 ```sql
 CREATE DATABASE "{new_dbname}" TEMPLATE "{src_dbname}"
 ```
 
-**ddl** - `api_db_drop` line 1261
+**ddl** - `api_db_drop` line 1266
 
 ```sql
 DROP DATABASE "{target_dbname}"
 ```
 
-`api_db_drop` line 1265
+`api_db_drop` line 1270
 
 ```sql
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{target_dbname}' AND pid <> pg_backend_pid();
 ```
 
-`api_db_drop` line 1274
+`api_db_drop` line 1279
 
 ```sql
 SELECT datistemplate, datname = current_database() AS is_current FROM pg_database WHERE datname = %s
 ```
 
-`_db_sessions_on` line 1356
+`_db_sessions_on` line 1361
 
 ```sql
 SELECT count(*)::int,   coalesce(array_agg(DISTINCT usename)            FILTER (WHERE usename IS NOT NULL), '{}'),   coalesce(array_agg(DISTINCT application_name)            FILTER (WHERE application_name <> ''), '{}') FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()
 ```
 
-`_terminate_sessions_on` line 1376
+`_terminate_sessions_on` line 1381
 
 ```sql
 SELECT count(*)::int FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()
 ```
 
-`_terminate_sessions_on` line 1382
+`_terminate_sessions_on` line 1387
 
 ```sql
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()
 ```
 
-`_terminate_sessions_on` line 1387
+`_terminate_sessions_on` line 1392
 
 ```sql
 SELECT count(*) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()
-```
-
-`api_db_rename` line 1468
-
-```sql
-SELECT 1 FROM pg_database WHERE datname = %s
 ```
 
 `api_db_rename` line 1473
@@ -758,49 +753,55 @@ SELECT 1 FROM pg_database WHERE datname = %s
 SELECT 1 FROM pg_database WHERE datname = %s
 ```
 
-**terminate_sql** - `api_db_rename` line 1494
+`api_db_rename` line 1478
+
+```sql
+SELECT 1 FROM pg_database WHERE datname = %s
+```
+
+**terminate_sql** - `api_db_rename` line 1499
 
 ```sql
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{old_dbname}' AND pid <> pg_backend_pid();
 ```
 
-**ddl** - `api_db_rename` line 1496
+**ddl** - `api_db_rename` line 1501
 
 ```sql
 ALTER DATABASE "{old_dbname}" RENAME TO "{new_dbname}"
 ```
 
-`_hba_privs` line 1544
+`_hba_privs` line 1549
 
 ```sql
 SELECT current_user AS role, current_setting('is_superuser') = 'on' AS su, current_setting('server_version_num')::int AS pgv
 ```
 
-`_hba_privs` line 1552
+`_hba_privs` line 1557
 
 ```sql
 SELECT pg_has_role(current_user, 'pg_read_all_settings', '{how}') AS settings, has_table_privilege('pg_catalog.pg_hba_file_rules', 'SELECT') AS rules_select, has_function_privilege('pg_catalog.pg_hba_file_rules()', 'EXECUTE') AS rules_exec
 ```
 
-`_hba_privs` line 1558
+`_hba_privs` line 1563
 
 ```sql
 SELECT has_function_privilege('pg_catalog.pg_read_file(text)', 'EXECUTE') AS read_file, pg_has_role(current_user, 'pg_read_server_files', '{how}') AS server_files
 ```
 
-`_hba_privs` line 1562
+`_hba_privs` line 1567
 
 ```sql
 SELECT current_setting('hba_file') AS hba, current_setting('data_directory') AS dd
 ```
 
-`_hba_rules_needs` line 1610
+`_hba_rules_needs` line 1615
 
 ```sql
 SELECT on pg_hba_file_rules
 ```
 
-`api_db_hba` line 1637
+`api_db_hba` line 1642
 
 ```sql
 SELECT row_number() OVER (ORDER BY line_number) AS rb,
@@ -811,43 +812,43 @@ FROM pg_hba_file_rules
 ORDER BY line_number
 ```
 
-`api_db_hba_get` line 1735
+`api_db_hba_get` line 1740
 
 ```sql
 SELECT (SELECT setting FROM pg_settings WHERE name = 'hba_file') AS hba, current_setting('is_superuser') AS issu
 ```
 
-`api_db_hba_get` line 1747
+`api_db_hba_get` line 1752
 
 ```sql
 SELECT pg_read_file(%s) AS content
 ```
 
-`_hba_restrict_mode` line 1798
+`_hba_restrict_mode` line 1803
 
 ```sql
 COPY (SELECT 1) TO PROGRAM %s
 ```
 
-`api_db_hba_save` line 1831
+`api_db_hba_save` line 1836
 
 ```sql
 SELECT (SELECT setting FROM pg_settings WHERE name = 'hba_file') AS hba, current_setting('is_superuser') AS issu
 ```
 
-`api_db_hba_save` line 1844
+`api_db_hba_save` line 1849
 
 ```sql
 SELECT pg_read_file(%s) AS content
 ```
 
-`api_db_hba_save` line 1855
+`api_db_hba_save` line 1860
 
 ```sql
 SELECT pg_reload_conf()
 ```
 
-`api_db_hba_save` line 1856
+`api_db_hba_save` line 1861
 
 ```sql
 SELECT line_number AS line, type, database, user_name, address, auth_method, error
@@ -856,19 +857,13 @@ WHERE error IS NOT NULL
 ORDER BY line_number
 ```
 
-`api_db_hba_restore` line 1904
+`api_db_hba_restore` line 1909
 
 ```sql
 SELECT (SELECT setting FROM pg_settings WHERE name = 'hba_file') AS hba, current_setting('is_superuser') AS issu
 ```
 
-`api_db_hba_restore` line 1927
-
-```sql
-SELECT pg_read_file(%s) AS content
-```
-
-`api_db_hba_restore` line 1933
+`api_db_hba_restore` line 1932
 
 ```sql
 SELECT pg_read_file(%s) AS content
@@ -877,17 +872,23 @@ SELECT pg_read_file(%s) AS content
 `api_db_hba_restore` line 1938
 
 ```sql
+SELECT pg_read_file(%s) AS content
+```
+
+`api_db_hba_restore` line 1943
+
+```sql
 SELECT pg_reload_conf()
 ```
 
-`api_db_hba_restore` line 1939
+`api_db_hba_restore` line 1944
 
 ```sql
 SELECT line_number AS line, error FROM pg_hba_file_rules
 WHERE error IS NOT NULL ORDER BY line_number
 ```
 
-`api_db_settings` line 1972
+`api_db_settings` line 1977
 
 ```sql
 SELECT name, setting, unit, category, short_desc,
@@ -898,31 +899,31 @@ FROM pg_settings
 ORDER BY category, name
 ```
 
-`api_db_settings` line 1982
+`api_db_settings` line 1987
 
 ```sql
 SELECT current_setting('is_superuser') AS issu
 ```
 
-`api_settings_undo` line 2045
+`api_settings_undo` line 2050
 
 ```sql
 SELECT setting, source, sourcefile, sourceline FROM pg_settings WHERE name = %s
 ```
 
-`api_settings_undo` line 2066
+`api_settings_undo` line 2071
 
 ```sql
 SELECT pg_reload_conf()
 ```
 
-`api_settings_undo` line 2075
+`api_settings_undo` line 2080
 
 ```sql
 SELECT setting, source, pending_restart FROM pg_settings WHERE name = %s
 ```
 
-`api_restore_target_check` line 2098
+`api_restore_target_check` line 2103
 
 ```sql
 SELECT count(*) FILTER (WHERE c.relkind IN ('r','p')),
@@ -934,13 +935,13 @@ SELECT count(*) FILTER (WHERE c.relkind IN ('r','p')),
    AND n.nspname NOT LIKE 'pg_temp%%'
 ```
 
-`api_restore_target_check` line 2108
+`api_restore_target_check` line 2113
 
 ```sql
 SELECT pg_database_size(current_database()), pg_size_pretty(pg_database_size(current_database()))
 ```
 
-`api_db_settings_set` line 2131
+`api_db_settings_set` line 2136
 
 ```sql
 ALTER SYSTEM SET / RESET / RESET ALL, optionally followed by pg_reload_conf().
@@ -948,98 +949,98 @@ ALTER SYSTEM SET / RESET / RESET ALL, optionally followed by pg_reload_conf().
     superuser (or a role that has been granted SET on the parameter, PG15+).
 ```
 
-`api_db_settings_set` line 2165
+`api_db_settings_set` line 2170
 
 ```sql
 SELECT pg_reload_conf()
 ```
 
-`api_db_settings_set` line 2174
+`api_db_settings_set` line 2179
 
 ```sql
 SELECT pg_reload_conf()
 ```
 
-`api_db_settings_set` line 2195
+`api_db_settings_set` line 2200
 
 ```sql
 SELECT context, vartype, {pending_col} FROM pg_settings WHERE name = %s
 ```
 
-`api_db_settings_set` line 2205
+`api_db_settings_set` line 2210
 
 ```sql
 SELECT setting, source, sourcefile, sourceline FROM pg_settings WHERE name = %s
 ```
 
-`api_db_settings_set` line 2240
+`api_db_settings_set` line 2245
 
 ```sql
 SELECT setting FROM pg_file_settings WHERE name = %s ORDER BY seqno DESC LIMIT 1
 ```
 
-`api_db_settings_set` line 2250
+`api_db_settings_set` line 2255
 
 ```sql
 SELECT setting FROM pg_settings WHERE name = %s
 ```
 
-`api_db_settings_set` line 2292
+`api_db_settings_set` line 2297
 
 ```sql
 SELECT pg_reload_conf()
 ```
 
-`api_db_settings_set` line 2296
+`api_db_settings_set` line 2301
 
 ```sql
 SELECT setting, source, sourcefile, sourceline, pending_restart, context
 FROM pg_settings WHERE name = %s
 ```
 
-`api_db_analysis_prereqs` line 2399
+`api_db_analysis_prereqs` line 2404
 
 ```sql
 SELECT default_version, installed_version FROM pg_available_extensions WHERE name = 'pg_stat_statements'
 ```
 
-`api_db_analysis_prereqs` line 2414
+`api_db_analysis_prereqs` line 2419
 
 ```sql
 SELECT default_version, installed_version FROM pg_available_extensions WHERE name = 'pg_store_plans'
 ```
 
-`api_db_analysis_prereqs` line 2431
+`api_db_analysis_prereqs` line 2436
 
 ```sql
 SELECT setting FROM pg_file_settings WHERE name = 'shared_preload_libraries' ORDER BY seqno DESC LIMIT 1
 ```
 
-**recommended** - `api_db_analysis_prereqs` line 2446
+**recommended** - `api_db_analysis_prereqs` line 2451
 
 ```sql
 CREATE EXTENSION
 ```
 
-**sql** - `api_db_analysis_prereqs` line 2451
+**sql** - `api_db_analysis_prereqs` line 2456
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 ```
 
-`api_db_plan_log_grant` line 2490
+`api_db_plan_log_grant` line 2495
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`api_db_capabilities` line 2549
+`api_db_capabilities` line 2554
 
 ```sql
 SELECT current_database(), current_user, version()
 ```
 
-`api_db_capabilities` line 2560
+`api_db_capabilities` line 2565
 
 ```sql
 SELECT rolsuper,
@@ -1048,62 +1049,62 @@ SELECT rolsuper,
 FROM pg_roles WHERE rolname = current_user
 ```
 
-`api_db_capabilities` line 2567
+`api_db_capabilities` line 2572
 
 ```sql
 SELECT rolsuper, false AS is_monitor, false AS reads_stats
 FROM pg_roles WHERE rolname = current_user
 ```
 
-`api_db_capabilities` line 2575
+`api_db_capabilities` line 2580
 
 ```sql
 SELECT extname FROM pg_extension
 ```
 
-`api_db_capabilities` line 2577
+`api_db_capabilities` line 2582
 
 ```sql
 SELECT name FROM pg_available_extensions
 ```
 
-`api_db_capabilities` line 2590
+`api_db_capabilities` line 2595
 
 ```sql
 SELECT setting FROM pg_settings WHERE name = 'shared_preload_libraries'
 ```
 
-`api_db_capabilities` line 2605
+`api_db_capabilities` line 2610
 
 ```sql
 SELECT setting FROM pg_settings WHERE name = %s
 ```
 
-`api_db_capabilities` line 2658
+`api_db_capabilities` line 2663
 
 ```sql
 ALTER SYSTEM SET shared_preload_libraries = '{preload_raw + ', ' if preload_raw else ''}{n}';  -- then restart the server
 ```
 
-`api_db_capabilities` line 2667
+`api_db_capabilities` line 2672
 
 ```sql
 CREATE EXTENSION {n};{'  -- also add to shared_preload_libraries and restart' if e['needs_preload'] else ''}
 ```
 
-`api_db_capabilities` line 2692
+`api_db_capabilities` line 2697
 
 ```sql
 ALTER SYSTEM SET {s['name']} = '{want_txt}'; SELECT pg_reload_conf();
 ```
 
-`api_db_capabilities` line 2708
+`api_db_capabilities` line 2713
 
 ```sql
 GRANT pg_monitor TO {user};
 ```
 
-`_db_compare_props` line 2797
+`_db_compare_props` line 2802
 
 ```sql
 SELECT pg_catalog.pg_get_userbyid(d.datdba) AS owner,
@@ -1117,7 +1118,7 @@ LEFT JOIN pg_catalog.pg_tablespace t ON t.oid = d.dattablespace
 WHERE d.datname = %s
 ```
 
-`_db_compare_props` line 2860
+`_db_compare_props` line 2865
 
 ```sql
 SELECT COALESCE(array_to_string(setconfig, E'\n'), '')
@@ -1126,7 +1127,7 @@ JOIN pg_catalog.pg_database d ON d.oid = s.setdatabase
 WHERE d.datname = %s AND s.setrole = 0
 ```
 
-`_db_compare_extensions` line 2881
+`_db_compare_extensions` line 2886
 
 ```sql
 SELECT e.extname, e.extversion, n.nspname
@@ -1135,7 +1136,7 @@ LEFT JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace
 ORDER BY e.extname
 ```
 
-`_db_compare_roles` line 2960
+`_db_compare_roles` line 2965
 
 ```sql
 SELECT r.rolname, r.rolsuper, r.rolinherit, r.rolcreatedb,
@@ -1151,31 +1152,31 @@ WHERE r.rolname NOT LIKE 'pg\_%'
 ORDER BY r.rolname
 ```
 
-`_role_sync_sql` line 3012
+`_role_sync_sql` line 3017
 
 ```sql
 CREATE ROLE {q} {attrs(ra)};
 ```
 
-`_role_sync_sql` line 3019
+`_role_sync_sql` line 3024
 
 ```sql
 ALTER ROLE {q} {attrs(ra)};
 ```
 
-`_role_sync_sql` line 3031
+`_role_sync_sql` line 3036
 
 ```sql
 GRANT "{grp.replace('"', '""')}" TO {q};
 ```
 
-`_role_sync_sql` line 3033
+`_role_sync_sql` line 3038
 
 ```sql
 REVOKE "{grp.replace('"', '""')}" FROM {q};
 ```
 
-`_db_compare_publications` line 3059
+`_db_compare_publications` line 3064
 
 ```sql
 SELECT p.pubname, pg_catalog.pg_get_userbyid(p.pubowner) AS owner,
@@ -1188,7 +1189,7 @@ SELECT p.pubname, pg_catalog.pg_get_userbyid(p.pubowner) AS owner,
  ORDER BY p.pubname
 ```
 
-`_db_compare_subscriptions` line 3083
+`_db_compare_subscriptions` line 3088
 
 ```sql
 SELECT s.subname, pg_catalog.pg_get_userbyid(s.subowner) AS owner,
@@ -1199,7 +1200,7 @@ SELECT s.subname, pg_catalog.pg_get_userbyid(s.subowner) AS owner,
  ORDER BY s.subname
 ```
 
-`_db_compare_servers` line 3099
+`_db_compare_servers` line 3104
 
 ```sql
 SELECT s.srvname, w.fdwname, pg_catalog.pg_get_userbyid(s.srvowner) AS owner,
@@ -1210,7 +1211,7 @@ SELECT s.srvname, w.fdwname, pg_catalog.pg_get_userbyid(s.srvowner) AS owner,
  ORDER BY s.srvname
 ```
 
-`_db_compare_event_triggers` line 3122
+`_db_compare_event_triggers` line 3127
 
 ```sql
 SELECT e.evtname, e.evtevent, e.evtfoid::regproc::text AS fn,
@@ -1220,7 +1221,7 @@ SELECT e.evtname, e.evtevent, e.evtfoid::regproc::text AS fn,
  ORDER BY e.evtname
 ```
 
-`_db_compare_casts` line 3149
+`_db_compare_casts` line 3154
 
 ```sql
 SELECT pg_catalog.format_type(c.castsource, NULL) AS source,
@@ -1235,55 +1236,55 @@ SELECT pg_catalog.format_type(c.castsource, NULL) AS source,
  ORDER BY 1, 2
 ```
 
-`_cast_sync_sql.create` line 3183
+`_cast_sync_sql.create` line 3188
 
 ```sql
 CREATE CAST ({v['source']} AS {v['target']}) {how}{ctx};
 ```
 
-**drop** - `_cast_sync_sql` line 3185
+**drop** - `_cast_sync_sql` line 3190
 
 ```sql
 DROP CAST IF EXISTS ({v['source']} AS {v['target']});
 ```
 
-`api_db_compare.collect` line 3281
+`api_db_compare.collect` line 3286
 
 ```sql
 SELECT current_setting('server_version'), current_setting('server_version_num')::int
 ```
 
-`api_db_compare_sync` line 3556
+`api_db_compare_sync` line 3561
 
 ```sql
 SELECT rolname FROM pg_catalog.pg_roles
 ```
 
-`api_db_compare_sync` line 3558
+`api_db_compare_sync` line 3563
 
 ```sql
 SELECT current_setting('server_version_num')::int
 ```
 
-`api_db_compare_sync` line 3631
+`api_db_compare_sync` line 3636
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS "{name.replace('"', '""')}";
 ```
 
-**sql** - `api_db_compare_sync` line 3633
+**sql** - `api_db_compare_sync` line 3638
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS "{name.replace('"', '""')}"
 ```
 
-`_role_object_grants` line 3760
+`_role_object_grants` line 3765
 
 ```sql
 SELECT oid FROM pg_catalog.pg_roles WHERE rolname = %s
 ```
 
-`_role_object_grants` line 3798
+`_role_object_grants` line 3803
 
 ```sql
 SELECT r.rolname, CASE WHEN am.admin_option THEN 'ADMIN' ELSE 'MEMBER' END
@@ -1292,103 +1293,103 @@ SELECT r.rolname, CASE WHEN am.admin_option THEN 'ADMIN' ELSE 'MEMBER' END
                       WHERE am.member = %s
 ```
 
-`_role_object_grants` line 3805
+`_role_object_grants` line 3810
 
 ```sql
 SELECT datdba FROM pg_catalog.pg_database WHERE datname = current_database()
 ```
 
-`_grant_stmt` line 3903
+`_grant_stmt` line 3908
 
 ```sql
 ALTER {target} OWNER TO {who};
 ```
 
-`_grant_stmt` line 3916
+`_grant_stmt` line 3921
 
 ```sql
 REVOKE {priv} ({q(col)}) ON {target} FROM {who};
 ```
 
-`_grant_stmt` line 3918
+`_grant_stmt` line 3923
 
 ```sql
 GRANT {priv} ({q(col)}) ON {target} TO {who};
 ```
 
-**head** - `_grant_stmt` line 3926
+**head** - `_grant_stmt` line 3931
 
 ```sql
 ALTER DEFAULT PRIVILEGES FOR ROLE {q(owner)}{where}
 ```
 
-`_grant_stmt` line 3927
+`_grant_stmt` line 3932
 
 ```sql
 REVOKE {priv} ON {objtype} FROM
 ```
 
-`_grant_stmt` line 3928
+`_grant_stmt` line 3933
 
 ```sql
 GRANT {priv} ON {objtype} TO
 ```
 
-`_grant_stmt` line 3946
+`_grant_stmt` line 3951
 
 ```sql
 GRANT {q(name)} TO {who}{' WITH ADMIN OPTION' if priv == 'ADMIN' else ''};
 ```
 
-`_grant_stmt` line 3966
+`_grant_stmt` line 3971
 
 ```sql
 REVOKE {priv} ON {target} FROM {who};
 ```
 
-`_grant_stmt` line 3967
+`_grant_stmt` line 3972
 
 ```sql
 GRANT {priv} ON {target} TO {who};
 ```
 
-`api_role_privileges_compare._exists` line 4036
+`api_role_privileges_compare._exists` line 4041
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_privileges_compare_sync` line 4141
+`api_role_privileges_compare_sync` line 4146
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`api_db_compare_role_privs_apply` line 4283
+`api_db_compare_role_privs_apply` line 4288
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = %s
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4304
+`api_db_compare_role_privs_apply._exists_on_target` line 4309
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname = %s
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4309
+`api_db_compare_role_privs_apply._exists_on_target` line 4314
 
 ```sql
 SELECT to_regprocedure(%s) IS NOT NULL
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4312
+`api_db_compare_role_privs_apply._exists_on_target` line 4317
 
 ```sql
 SELECT to_regtype(%s) IS NOT NULL
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4316
+`api_db_compare_role_privs_apply._exists_on_target` line 4321
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_attribute
@@ -1396,31 +1397,31 @@ SELECT 1 FROM pg_catalog.pg_attribute
                                         AND attnum > 0 AND NOT attisdropped
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4321
+`api_db_compare_role_privs_apply._exists_on_target` line 4326
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_language WHERE lanname = %s
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4323
+`api_db_compare_role_privs_apply._exists_on_target` line 4328
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_foreign_data_wrapper WHERE fdwname = %s
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4325
+`api_db_compare_role_privs_apply._exists_on_target` line 4330
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_foreign_server WHERE srvname = %s
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4327
+`api_db_compare_role_privs_apply._exists_on_target` line 4332
 
 ```sql
 SELECT 1 FROM pg_catalog.pg_largeobject_metadata WHERE oid = %s::oid
 ```
 
-`api_db_compare_role_privs_apply._exists_on_target` line 4330
+`api_db_compare_role_privs_apply._exists_on_target` line 4335
 
 ```sql
 SELECT to_regclass(%s) IS NOT NULL
@@ -3075,25 +3076,46 @@ SELECT * FROM {fn}(%s, %s)
 
 ## api/role.py
 
-`api_role_alter` line 162
+`_password_refusal` line 109
+
+```sql
+SELECT current_user, m.rolsuper, m.rolcreaterole, t.rolsuper,
+       pg_has_role(current_user, t.oid, 'MEMBER WITH ADMIN OPTION'),
+       current_setting('server_version_num')::int,
+       format('GRANT %%I TO %%I WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;', t.rolname, current_user)
+  FROM pg_roles m, pg_roles t
+ WHERE m.rolname = current_user AND t.rolname = %s
+```
+
+`_password_refusal` line 127
+
+```sql
+SELECT r.rolname FROM pg_roles r, pg_roles t
+ WHERE t.rolname = %s AND r.rolname <> current_user AND r.rolcreaterole
+   AND pg_has_role(session_user, r.oid, %s)
+   AND (NOT %s OR pg_has_role(r.oid, t.oid, 'MEMBER WITH ADMIN OPTION'))
+ ORDER BY r.rolname LIMIT 1
+```
+
+`api_role_alter` line 257
 
 ```sql
 ALTER ROLE {role}
 ```
 
-`api_role_alter` line 169
+`api_role_alter` line 264
 
 ```sql
 COMMENT ON ROLE {role} IS NULL
 ```
 
-`api_role_alter` line 171
+`api_role_alter` line 266
 
 ```sql
 COMMENT ON ROLE {role} IS {c}
 ```
 
-`api_role_create` line 206
+`api_role_create` line 311
 
 ```sql
 CREATE ROLE with all attributes + initial comment, group memberships
@@ -3109,25 +3131,25 @@ CREATE ROLE with all attributes + initial comment, group memberships
     Returns the new role's normalized state from pg_roles.
 ```
 
-`api_role_create` line 288
+`api_role_create` line 393
 
 ```sql
 CREATE ROLE {role} WITH
 ```
 
-`api_role_create` line 304
+`api_role_create` line 409
 
 ```sql
 COMMENT ON ROLE {role} IS {c}
 ```
 
-`api_role_create` line 320
+`api_role_create` line 425
 
 ```sql
 ALTER ROLE {role} SET search_path TO
 ```
 
-`api_role_create` line 328
+`api_role_create` line 433
 
 ```sql
 SELECT rolname, rolsuper, rolinherit, rolcreatedb, rolcreaterole,
@@ -3137,7 +3159,7 @@ SELECT rolname, rolsuper, rolinherit, rolcreatedb, rolcreaterole,
 FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_new_role_caps` line 373
+`api_role_new_role_caps` line 478
 
 ```sql
 SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication,
@@ -3145,7 +3167,7 @@ SELECT rolname, rolsuper, rolcreaterole, rolcreatedb, rolreplication,
   FROM pg_roles WHERE rolname = current_user
 ```
 
-`api_role_new_role_caps` line 382
+`api_role_new_role_caps` line 487
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3153,7 +3175,7 @@ SELECT rolname FROM pg_roles
                             ORDER BY rolname
 ```
 
-`api_role_new_role_caps` line 387
+`api_role_new_role_caps` line 492
 
 ```sql
 SELECT r.rolname FROM pg_roles r
@@ -3162,7 +3184,7 @@ SELECT r.rolname FROM pg_roles r
                             ORDER BY r.rolname
 ```
 
-`api_role_privileges` line 464
+`api_role_privileges` line 569
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3176,7 +3198,7 @@ WHERE n.nspname NOT IN ('pg_catalog','information_schema')
 ORDER BY n.nspname
 ```
 
-`api_role_privileges` line 479
+`api_role_privileges` line 584
 
 ```sql
 WITH rels AS (
@@ -3199,7 +3221,7 @@ FROM rels
 GROUP BY schema ORDER BY schema
 ```
 
-`api_role_privileges` line 501
+`api_role_privileges` line 606
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3214,7 +3236,7 @@ WHERE c.relkind = 'S'
 GROUP BY n.nspname ORDER BY n.nspname
 ```
 
-`api_role_privileges` line 515
+`api_role_privileges` line 620
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3226,7 +3248,7 @@ WHERE n.nspname NOT IN ('pg_catalog','information_schema')
 GROUP BY n.nspname ORDER BY n.nspname
 ```
 
-`api_role_privileges` line 530
+`api_role_privileges` line 635
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3243,7 +3265,7 @@ WHERE t.typtype IN ('c','e','d','r','m')
 GROUP BY n.nspname ORDER BY n.nspname
 ```
 
-`api_role_privileges` line 556
+`api_role_privileges` line 661
 
 ```sql
 SELECT n.nspname                       AS schema,
@@ -3257,7 +3279,7 @@ WHERE n.nspname IS NOT NULL
 ORDER BY n.nspname
 ```
 
-`api_role_privileges` line 591
+`api_role_privileges` line 696
 
 ```sql
 SELECT n.nspname AS schema,
@@ -3269,7 +3291,7 @@ WHERE c.relkind IN ('r','v','m','p','f')
 GROUP BY n.nspname
 ```
 
-`api_role_search_path_overview` line 674
+`api_role_search_path_overview` line 779
 
 ```sql
 SELECT COALESCE(d.datname, '') AS datname,
@@ -3280,20 +3302,20 @@ SELECT COALESCE(d.datname, '') AS datname,
   LEFT JOIN pg_roles    r ON r.oid = s.setrole
 ```
 
-`api_role_search_path_overview` line 694
+`api_role_search_path_overview` line 799
 
 ```sql
 SELECT boot_val FROM pg_settings WHERE name = 'search_path'
 ```
 
-`api_role_search_path_overview` line 698
+`api_role_search_path_overview` line 803
 
 ```sql
 SELECT datname FROM pg_database
  WHERE datallowconn AND NOT datistemplate ORDER BY datname
 ```
 
-`api_role_cluster_privs` line 760
+`api_role_cluster_privs` line 865
 
 ```sql
 SELECT lanname AS name,
@@ -3305,7 +3327,7 @@ WHERE lanispl OR lanname NOT IN ('internal','c','sql')
 ORDER BY lanname
 ```
 
-`api_role_cluster_privs` line 774
+`api_role_cluster_privs` line 879
 
 ```sql
 SELECT fdwname AS name,
@@ -3314,7 +3336,7 @@ SELECT fdwname AS name,
 FROM pg_foreign_data_wrapper ORDER BY fdwname
 ```
 
-`api_role_cluster_privs` line 785
+`api_role_cluster_privs` line 890
 
 ```sql
 SELECT srvname AS name,
@@ -3325,7 +3347,7 @@ SELECT srvname AS name,
 FROM pg_foreign_server s ORDER BY srvname
 ```
 
-`api_role_cluster_privs` line 798
+`api_role_cluster_privs` line 903
 
 ```sql
 SELECT spcname AS name,
@@ -3334,7 +3356,7 @@ SELECT spcname AS name,
 FROM pg_tablespace ORDER BY spcname
 ```
 
-`api_role_grantable` line 933
+`api_role_grantable` line 1038
 
 ```sql
 SELECT current_user,
@@ -3342,7 +3364,7 @@ SELECT current_user,
                                          AND pg_catalog.pg_has_role(current_user, pr.oid, 'MEMBER')) AS is_monitor
 ```
 
-`api_role_grantable` line 952
+`api_role_grantable` line 1057
 
 ```sql
 SELECT
@@ -3352,13 +3374,13 @@ SELECT
   has_schema_privilege(%s, %s, 'CREATE WITH GRANT OPTION') AS create_grantable
 ```
 
-`api_role_grantable` line 966
+`api_role_grantable` line 1071
 
 ```sql
 SELECT current_setting('server_version_num')::int
 ```
 
-`api_role_grantable` line 980
+`api_role_grantable` line 1085
 
 ```sql
 SELECT COUNT(*) = SUM(CASE WHEN has_table_privilege(%s, c.oid, %s) THEN 1 ELSE 0 END)
@@ -3367,7 +3389,7 @@ JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = %s AND c.relkind IN ('r','p')
 ```
 
-`api_role_grantable` line 996
+`api_role_grantable` line 1101
 
 ```sql
 SELECT COUNT(*) = SUM(CASE WHEN has_sequence_privilege(%s, c.oid, %s) THEN 1 ELSE 0 END)
@@ -3376,7 +3398,7 @@ JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = %s AND c.relkind = 'S'
 ```
 
-`api_role_grantable` line 1011
+`api_role_grantable` line 1116
 
 ```sql
 SELECT COUNT(*) = SUM(CASE WHEN has_function_privilege(%s, p.oid, 'EXECUTE WITH GRANT OPTION') THEN 1 ELSE 0 END)
@@ -3385,7 +3407,7 @@ JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = %s
 ```
 
-`api_role_grantable` line 1032
+`api_role_grantable` line 1137
 
 ```sql
 SELECT g.rolname
@@ -3397,19 +3419,19 @@ WHERE me.rolname = %s
 ORDER BY g.rolname
 ```
 
-`api_role_privileges_apply` line 1201
+`api_role_privileges_apply` line 1306
 
 ```sql
 ALTER DEFAULT PRIVILEGES FOR ROLE {fr} IN SCHEMA {s}
 ```
 
-`api_role_privileges_apply` line 1206
+`api_role_privileges_apply` line 1311
 
 ```sql
 ALTER DEFAULT PRIVILEGES IN SCHEMA {s}
 ```
 
-`api_role_privileges_apply` line 1228
+`api_role_privileges_apply` line 1333
 
 ```sql
 SELECT t.typname
@@ -3424,7 +3446,7 @@ WHERE t.typtype IN ('c','e','d','r','m')
   AND n.nspname = %s
 ```
 
-`api_role_audit_summary` line 1341
+`api_role_audit_summary` line 1446
 
 ```sql
 SELECT r.oid, r.rolname FROM pg_roles r
@@ -3433,19 +3455,19 @@ SELECT r.oid, r.rolname FROM pg_roles r
  ORDER BY r.rolname
 ```
 
-`api_role_audit_summary` line 1376
+`api_role_audit_summary` line 1481
 
 ```sql
 SELECT oid, rolname FROM pg_roles
 ```
 
-`api_role_privileges_copy` line 1466
+`api_role_privileges_copy` line 1571
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_privileges_copy` line 1480
+`api_role_privileges_copy` line 1585
 
 ```sql
 SELECT DISTINCT d.datname FROM pg_shdepend s
@@ -3455,7 +3477,7 @@ SELECT DISTINCT d.datname FROM pg_shdepend s
                           AND d.datname <> current_database() ORDER BY 1
 ```
 
-`api_role_check_drop` line 1585
+`api_role_check_drop` line 1690
 
 ```sql
 SELECT coalesce(d.datname, '(shared)') AS database,
@@ -3469,13 +3491,13 @@ SELECT coalesce(d.datname, '(shared)') AS database,
  ORDER BY 2 DESC
 ```
 
-`api_role_check_drop` line 1606
+`api_role_check_drop` line 1711
 
 ```sql
 SELECT oid FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_check_drop` line 1646
+`api_role_check_drop` line 1751
 
 ```sql
 SELECT n.nspname AS nsp, c.relname AS rel, p.polname AS pol
@@ -3485,7 +3507,7 @@ SELECT n.nspname AS nsp, c.relname AS rel, p.polname AS pol
                             WHERE %s = ANY(p.polroles) ORDER BY 1, 2, 3
 ```
 
-`api_role_check_drop` line 1656
+`api_role_check_drop` line 1761
 
 ```sql
 SELECT pg_get_userbyid(am.roleid) AS grp, pg_get_userbyid(am.member) AS member
@@ -3494,7 +3516,7 @@ SELECT pg_get_userbyid(am.roleid) AS grp, pg_get_userbyid(am.member) AS member
                                 ORDER BY 1, 2
 ```
 
-`api_role_check_drop` line 1678
+`api_role_check_drop` line 1783
 
 ```sql
 SELECT m.rolname AS member, g.rolname AS granted_role,
@@ -3506,7 +3528,7 @@ SELECT m.rolname AS member, g.rolname AS granted_role,
  ORDER BY m.rolname, g.rolname
 ```
 
-`api_role_check_drop` line 1691
+`api_role_check_drop` line 1796
 
 ```sql
 SELECT rolname FROM pg_roles
@@ -3514,25 +3536,25 @@ SELECT rolname FROM pg_roles
  ORDER BY rolcanlogin DESC, rolname
 ```
 
-`api_role_check_drop` line 1700
+`api_role_check_drop` line 1805
 
 ```sql
 SELECT current_user AS me, current_database() AS db
 ```
 
-`api_role_drop` line 1900
+`api_role_drop` line 2005
 
 ```sql
 DROP ROLE {r}
 ```
 
-`api_role_drop` line 1901
+`api_role_drop` line 2006
 
 ```sql
 DROP ROLE {role}
 ```
 
-`api_role_memberships` line 1947
+`api_role_memberships` line 2052
 
 ```sql
 SELECT g.rolname, am.admin_option, am.inherit_option, am.set_option
@@ -3543,7 +3565,7 @@ SELECT g.rolname, am.admin_option, am.inherit_option, am.set_option
  ORDER BY g.rolname
 ```
 
-`api_role_memberships` line 1956
+`api_role_memberships` line 2061
 
 ```sql
 SELECT g.rolname, am.admin_option, m.rolinherit, TRUE
@@ -3554,7 +3576,7 @@ SELECT g.rolname, am.admin_option, m.rolinherit, TRUE
  ORDER BY g.rolname
 ```
 
-`api_role_template` line 2004
+`api_role_template` line 2109
 
 ```sql
 SELECT rolname, rolsuper, rolinherit, rolcreatedb, rolcreaterole,
@@ -3565,7 +3587,7 @@ SELECT rolname, rolsuper, rolinherit, rolcreatedb, rolcreaterole,
   FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_template` line 2021
+`api_role_template` line 2126
 
 ```sql
 SELECT g.rolname AS name, am.admin_option AS admin,
@@ -3577,7 +3599,7 @@ SELECT g.rolname AS name, am.admin_option AS admin,
  ORDER BY g.rolname
 ```
 
-`api_role_template` line 2031
+`api_role_template` line 2136
 
 ```sql
 SELECT g.rolname AS name, am.admin_option AS admin
@@ -3588,7 +3610,7 @@ SELECT g.rolname AS name, am.admin_option AS admin
  ORDER BY g.rolname
 ```
 
-`api_role_template` line 2052
+`api_role_template` line 2157
 
 ```sql
 SELECT count(*) AS n
@@ -3600,7 +3622,7 @@ SELECT count(*) AS n
    AND a.grantee = (SELECT oid FROM pg_roles WHERE rolname = %s)
 ```
 
-`api_role_template` line 2062
+`api_role_template` line 2167
 
 ```sql
 SELECT count(*) AS n
@@ -3610,49 +3632,49 @@ SELECT count(*) AS n
    AND a.grantee = (SELECT oid FROM pg_roles WHERE rolname = %s)
 ```
 
-`_grant_membership_sql` line 2118
+`_grant_membership_sql` line 2223
 
 ```sql
 GRANT {parent} TO {member}
 ```
 
-`api_role_membership_apply` line 2199
+`api_role_membership_apply` line 2304
 
 ```sql
 REVOKE {parent} FROM {member}
 ```
 
-`api_role_search_path` line 2256
+`api_role_search_path` line 2361
 
 ```sql
 ALTER ROLE {r}
 ```
 
-`api_role_search_path` line 2256
+`api_role_search_path` line 2361
 
 ```sql
 RESET search_path
 ```
 
-`api_role_search_path` line 2259
+`api_role_search_path` line 2364
 
 ```sql
 ALTER ROLE {r}
 ```
 
-`api_role_search_path` line 2261
+`api_role_search_path` line 2366
 
 ```sql
 SET search_path TO
 ```
 
-`api_role_timeouts` line 2326
+`api_role_timeouts` line 2431
 
 ```sql
 SELECT 1 FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_timeouts` line 2333
+`api_role_timeouts` line 2438
 
 ```sql
 SELECT COALESCE(d.datname, '') AS datname,
@@ -3663,33 +3685,33 @@ SELECT COALESCE(d.datname, '') AS datname,
   LEFT JOIN pg_roles    r ON r.oid = s.setrole
 ```
 
-`api_role_timeouts` line 2373
+`api_role_timeouts` line 2478
 
 ```sql
 SELECT name, setting FROM pg_file_settings
                             WHERE applied AND name = ANY(%s) ORDER BY seqno
 ```
 
-`api_role_timeouts` line 2383
+`api_role_timeouts` line 2488
 
 ```sql
 SELECT name, reset_val, boot_val, source, unit
                          FROM pg_settings WHERE name = ANY(%s)
 ```
 
-`api_role_timeouts` line 2398
+`api_role_timeouts` line 2503
 
 ```sql
 SELECT rolconnlimit FROM pg_roles WHERE rolname = %s
 ```
 
-`api_role_timeouts_apply` line 2475
+`api_role_timeouts_apply` line 2580
 
 ```sql
 ALTER ROLE {r}
 ```
 
-`api_role_ddl` line 2551
+`api_role_ddl` line 2656
 
 ```sql
 WITH RECURSIVE up(oid) AS (
@@ -3702,13 +3724,13 @@ SELECT r.rolname FROM pg_roles r JOIN up ON up.oid = r.oid
  ORDER BY 1
 ```
 
-`api_role_ddl` line 2576
+`api_role_ddl` line 2681
 
 ```sql
 SELECT rolpassword FROM pg_authid LIMIT 1
 ```
 
-`api_role_ddl` line 2594
+`api_role_ddl` line 2699
 
 ```sql
 SELECT r.rolname, r.rolsuper, r.rolinherit, r.rolcreaterole,
@@ -3720,19 +3742,19 @@ SELECT r.rolname, r.rolsuper, r.rolinherit, r.rolcreaterole,
  ORDER BY r.rolname
 ```
 
-`api_role_ddl` line 2653
+`api_role_ddl` line 2758
 
 ```sql
 CREATE ROLE {name} {' '.join(opts)};
 ```
 
-`api_role_ddl` line 2657
+`api_role_ddl` line 2762
 
 ```sql
 COMMENT ON ROLE {name} IS {_literal_str(r['comment'])};
 ```
 
-`api_role_ddl` line 2679
+`api_role_ddl` line 2784
 
 ```sql
 SELECT g.rolname AS grp, m.rolname AS member, am.admin_option, {opt16}, {by16}
@@ -3744,13 +3766,13 @@ SELECT g.rolname AS grp, m.rolname AS member, am.admin_option, {opt16}, {by16}
  ORDER BY g.rolname, m.rolname
 ```
 
-**stmt** - `api_role_ddl` line 2727
+**stmt** - `api_role_ddl` line 2832
 
 ```sql
 GRANT {_ident_str(grp)} TO {_ident_str(member)}{' WITH ' + ', '.join(opts) if opts else ''}{f' GRANTED BY {_ident_str(m['grantor'])}' if m.get('grantor') else ''};
 ```
 
-`api_role_ddl` line 2761
+`api_role_ddl` line 2866
 
 ```sql
 SELECT r.rolname, COALESCE(d.datname, '') AS dbname, s.setconfig
@@ -3762,10 +3784,107 @@ SELECT r.rolname, COALESCE(d.datname, '') AS dbname, s.setconfig
  ORDER BY r.rolname, 2
 ```
 
-`api_role_ddl` line 2780
+`api_role_ddl` line 2885
 
 ```sql
 ALTER ROLE %s%s SET %s = %s;
+```
+
+**_ROLE_MAP_GRANTS** - `(module)` line 2924
+
+```sql
+WITH ns AS (
+  SELECT n.oid, n.nspname, n.nspowner, n.nspacl
+    FROM pg_namespace n
+   WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+), g AS (
+  SELECT ns.nspname AS sch, 'schema'::text AS kind, a.grantee, a.privilege_type AS priv, a.is_grantable AS wgo
+    FROM ns, aclexplode(coalesce(ns.nspacl, acldefault('n', ns.nspowner))) a
+   WHERE a.grantee <> ns.nspowner
+  UNION ALL
+  SELECT ns.nspname,
+         CASE c.relkind WHEN 'S' THEN 'sequence' WHEN 'v' THEN 'view' WHEN 'm' THEN 'matview'
+                        WHEN 'f' THEN 'foreign' ELSE 'table' END,
+         a.grantee, a.privilege_type, a.is_grantable
+    FROM pg_class c JOIN ns ON ns.oid = c.relnamespace,
+         aclexplode(coalesce(c.relacl, acldefault(CASE WHEN c.relkind = 'S' THEN 's' ELSE 'r' END::"char", c.relowner))) a
+   WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S') AND a.grantee <> c.relowner {not_partition}
+  UNION ALL
+  SELECT ns.nspname, 'function', a.grantee, a.privilege_type, a.is_grantable
+    FROM pg_proc p JOIN ns ON ns.oid = p.pronamespace,
+         aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+   WHERE a.grantee <> p.proowner
+  UNION ALL
+  SELECT ns.nspname, 'column', a.grantee, a.privilege_type, a.is_grantable
+    FROM pg_attribute t JOIN pg_class c ON c.oid = t.attrelid JOIN ns ON ns.oid = c.relnamespace,
+         aclexplode(t.attacl) a
+   WHERE t.attacl IS NOT NULL AND NOT t.attisdropped AND t.attnum > 0 AND a.grantee <> c.relowner
+)
+SELECT sch, kind, grantee, priv, count(*), count(*) FILTER (WHERE wgo)
+  FROM g GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4
+```
+
+**_ROLE_MAP_OWNS** - `(module)` line 2956
+
+```sql
+WITH ns AS (
+  SELECT n.oid, n.nspname, n.nspowner FROM pg_namespace n
+   WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+)
+SELECT ns.nspname, 'schema'::text, ns.nspowner, 1::bigint FROM ns
+UNION ALL
+SELECT ns.nspname,
+       CASE c.relkind WHEN 'S' THEN 'sequence' WHEN 'v' THEN 'view' WHEN 'm' THEN 'matview'
+                      WHEN 'f' THEN 'foreign' ELSE 'table' END,
+       c.relowner, count(*)
+  FROM pg_class c JOIN ns ON ns.oid = c.relnamespace
+ WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S') {not_partition}
+ GROUP BY 1, 2, 3
+UNION ALL
+SELECT ns.nspname, 'function', p.proowner, count(*)
+  FROM pg_proc p JOIN ns ON ns.oid = p.pronamespace
+ GROUP BY 1, 2, 3
+ORDER BY 1, 2, 3
+```
+
+`api_role_map` line 2990
+
+```sql
+SELECT r.oid, r.rolname, r.rolcanlogin, r.rolsuper, r.rolinherit, r.rolcreatedb,
+       r.rolcreaterole, r.rolreplication, {bypass}, r.rolconnlimit,
+       CASE WHEN r.rolvaliduntil IS NULL OR r.rolvaliduntil = 'infinity' THEN NULL
+            ELSE to_char(r.rolvaliduntil, 'YYYY-MM-DD') END,
+       r.rolvaliduntil IS NOT NULL AND r.rolvaliduntil < now()
+  FROM pg_roles r ORDER BY r.rolname
+```
+
+`api_role_map` line 3010
+
+```sql
+SELECT am.member, am.roleid, bool_or(am.admin_option), bool_or(am.inherit_option),
+       bool_or(am.set_option)
+  FROM pg_auth_members am GROUP BY 1, 2
+```
+
+`api_role_map` line 3015
+
+```sql
+SELECT am.member, am.roleid, bool_or(am.admin_option), bool_or(m.rolinherit), true
+  FROM pg_auth_members am JOIN pg_roles m ON m.oid = am.member GROUP BY 1, 2
+```
+
+`api_role_map` line 3032
+
+```sql
+SELECT d.datname, d.datdba, a.grantee, a.privilege_type, a.is_grantable
+  FROM pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a
+ WHERE d.datname = current_database() ORDER BY 3, 4
+```
+
+`api_role_map` line 3041
+
+```sql
+SELECT current_user, session_user, current_database()
 ```
 
 ## api/sequences.py
@@ -4101,7 +4220,7 @@ SELECT setval(pg_get_serial_sequence({_literal_str(qtbl)}, {_literal_str(col)}),
 
 ## api/tablespaces.py
 
-`api_tablespaces_inventory` line 23
+`api_tablespaces_inventory` line 24
 
 ```sql
 SELECT t.spcname AS name,
@@ -4125,7 +4244,7 @@ SELECT t.spcname AS name,
  ORDER BY t.spcname
 ```
 
-`api_tablespaces_create` line 54
+`api_tablespaces_create` line 55
 
 ```sql
 CREATE TABLESPACE name [OWNER role] LOCATION '/path' [WITH (opt=val,...)]
@@ -4133,46 +4252,127 @@ CREATE TABLESPACE name [OWNER role] LOCATION '/path' [WITH (opt=val,...)]
     by the postgres OS user.
 ```
 
-**sql** - `api_tablespaces_create` line 77
+**sql** - `api_tablespaces_create` line 78
 
 ```sql
 CREATE TABLESPACE {_ident(name)}
 ```
 
-`api_tablespaces_create` line 87
+`api_tablespaces_create` line 88
 
 ```sql
 WITH ({', '.join(opt_pairs)})
 ```
 
-`api_tablespaces_alter` line 131
+`api_tablespaces_alter` line 132
 
 ```sql
 ALTER TABLESPACE {_ident(name)} RENAME TO {_ident(nn)}
 ```
 
-`api_tablespaces_alter` line 136
+`api_tablespaces_alter` line 137
 
 ```sql
 ALTER TABLESPACE {_ident(name)} OWNER TO {_ident(no)}
 ```
 
-`api_tablespaces_alter` line 145
+`api_tablespaces_alter` line 146
 
 ```sql
 ALTER TABLESPACE {_ident(name)} SET ({', '.join(pairs)})
 ```
 
-`api_tablespaces_alter` line 154
+`api_tablespaces_alter` line 155
 
 ```sql
 ALTER TABLESPACE {_ident(name)} RESET ({', '.join(ks)})
 ```
 
-**sql** - `api_tablespaces_drop` line 178
+**sql** - `api_tablespaces_drop` line 179
 
 ```sql
 DROP TABLESPACE {_ident(name)}
+```
+
+**_DB_TS_USAGE_SQL** - `(module)` line 206
+
+```sql
+SELECT c.reltablespace::bigint AS oid,
+       count(*) FILTER (WHERE c.relkind IN ('r','p') AND NOT n.sys)::int AS tables,
+       count(*) FILTER (WHERE c.relkind IN ('i','I') AND NOT n.sys)::int AS indexes,
+       count(*) FILTER (WHERE c.relkind = 'm' AND NOT n.sys)::int        AS matviews,
+       count(*) FILTER (WHERE c.relkind IN ('r','p','m','i','I') AND NOT n.sys
+                        AND NOT pg_has_role(c.relowner, 'USAGE'))::int   AS not_owned,
+       COALESCE(sum(pg_relation_size(c.oid, 'main') + pg_relation_size(c.oid, 'fsm')
+                    + pg_relation_size(c.oid, 'vm')), 0)::bigint          AS bytes
+  FROM pg_class c
+  JOIN (SELECT oid, (nspname IN ('pg_catalog', 'information_schema')
+                     OR nspname LIKE 'pg\_toast%') AS sys
+          FROM pg_namespace) n ON n.oid = c.relnamespace
+ WHERE c.relkind IN ('r','p','m','i','I','t','S')
+   AND c.relpersistence <> 't'
+   AND c.reltablespace <> (SELECT oid FROM pg_tablespace WHERE spcname = 'pg_global')
+ GROUP BY 1
+```
+
+`_db_tablespace_state` line 235
+
+```sql
+SELECT d.dattablespace::bigint, t.spcname, pg_get_userbyid(d.datdba),        pg_has_role(d.datdba, 'USAGE'), pg_database_size(d.oid)::bigint   FROM pg_database d JOIN pg_tablespace t ON t.oid = d.dattablespace  WHERE d.datname = %s
+```
+
+`_db_tablespace_state` line 244
+
+```sql
+SELECT t.oid::bigint, t.spcname, pg_tablespace_location(t.oid),        has_tablespace_privilege(t.oid, 'CREATE')   FROM pg_tablespace t WHERE t.spcname <> 'pg_global' ORDER BY t.spcname
+```
+
+`_db_tablespace_state` line 266
+
+```sql
+SELECT count(*)::int FROM pg_prepared_xacts WHERE database = %s
+```
+
+`_db_tablespace_state` line 272
+
+```sql
+SELECT s.setrole::bigint, COALESCE(r.rolname, ''), (s.setdatabase <> 0), cfg   FROM pg_db_role_setting s   LEFT JOIN pg_roles r ON r.oid = s.setrole, unnest(s.setconfig) AS cfg  WHERE (s.setdatabase = (SELECT oid FROM pg_database WHERE datname = %s) OR s.setdatabase = 0)    AND (cfg LIKE 'default\_tablespace=%%' OR cfg LIKE 'temp\_tablespaces=%%')
+```
+
+`_db_tablespace_state` line 284
+
+```sql
+SELECT setting FROM pg_settings WHERE name = 'default_tablespace' AND source NOT IN ('database', 'user', 'database user', 'session')
+```
+
+`_db_tablespace_statements` line 304
+
+```sql
+ALTER %s ALL IN TABLESPACE %s SET TABLESPACE %s
+```
+
+`_db_tablespace_statements` line 306
+
+```sql
+ALTER DATABASE %s SET TABLESPACE %s
+```
+
+`_db_tablespace_statements` line 313
+
+```sql
+ALTER %s ALL IN TABLESPACE %s SET TABLESPACE %s
+```
+
+`_db_tablespace_statements` line 321
+
+```sql
+ALTER DATABASE %s SET default_tablespace = %s
+```
+
+`api_tablespaces_database_plan` line 376
+
+```sql
+SELECT count(*)::int, coalesce(array_agg(DISTINCT usename)        FILTER (WHERE usename IS NOT NULL), '{}')   FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()
 ```
 
 ## api/timescaledb.py
