@@ -1,22 +1,22 @@
 # SQL editor
 
-[All parts](README.md) · 62 statements
+[All parts](README.md) · 56 statements
 
 ## api/sql.py
 
-`_lock_timeout_source` line 99
+`_lock_timeout_source` line 100
 
 ```sql
 SELECT setting, source, COALESCE(sourcefile, '') FROM pg_settings WHERE name = 'lock_timeout'
 ```
 
-`_ddl_plan` line 309
+`_ddl_plan` line 310
 
 ```sql
 SELECT current_setting('server_version_num')::int AS v
 ```
 
-`_lock_queue_snapshot` line 345
+`_lock_queue_snapshot` line 346
 
 ```sql
 SELECT wait_event_type, wait_event,
@@ -24,7 +24,7 @@ SELECT wait_event_type, wait_event,
   FROM pg_stat_activity WHERE pid = %s
 ```
 
-`_lock_queue_snapshot` line 357
+`_lock_queue_snapshot` line 358
 
 ```sql
 SELECT COALESCE(
@@ -40,85 +40,85 @@ SELECT COALESCE(
        ) AS obj
 ```
 
-`_lock_queue_snapshot` line 377
+`_lock_queue_snapshot` line 378
 
 ```sql
 SELECT locktype, mode FROM pg_locks WHERE pid = %s AND NOT granted LIMIT 1
 ```
 
-`_detect_source` line 454
+`_detect_source` line 455
 
 ```sql
 SELECT n.nspname, c.relname, c.relkind::text   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace  WHERE c.oid = %s
 ```
 
-`_detect_source` line 464
+`_detect_source` line 465
 
 ```sql
 SELECT a.attname FROM pg_index i   JOIN pg_class c ON c.oid = i.indrelid   JOIN pg_namespace n ON n.oid = c.relnamespace   JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY(i.indkey)  WHERE i.indisprimary AND n.nspname = %s AND c.relname = %s  ORDER BY (SELECT u.ord FROM unnest(i.indkey::smallint[]) WITH ORDINALITY AS u(k, ord) WHERE u.k = a.attnum LIMIT 1)
 ```
 
-`_detect_source` line 477
+`_detect_source` line 478
 
 ```sql
 SELECT attnum, attname FROM pg_attribute  WHERE attrelid = %s AND attnum > 0 AND NOT attisdropped
 ```
 
-`_detect_source` line 497
+`_detect_source` line 498
 
 ```sql
 SELECT has_table_privilege(%s, 'INSERT'),        has_table_privilege(%s, 'UPDATE'),        has_table_privilege(%s, 'DELETE'),        current_setting('transaction_read_only') = 'on'        AND pg_is_in_recovery()
 ```
 
-`api_sql_exec` line 687
+`_hold_knobs` line 571
 
 ```sql
 SET LOCAL statement_timeout = %s
 ```
 
-`api_sql_exec` line 689
+`_hold_knobs` line 572
 
 ```sql
 SET LOCAL lock_timeout = %s
 ```
 
-`api_sql_exec` line 698
+`_hold_knobs` line 579
 
 ```sql
 SHOW transaction_read_only
 ```
 
-`api_sql_exec` line 701
+`_hold_knobs` line 582
 
 ```sql
 SET LOCAL transaction_read_only = on
 ```
 
-`api_sql_exec` line 717
+`api_sql_exec` line 802
 
 ```sql
 SET application_name = %s
 ```
 
-`api_sql_exec` line 721
+`api_sql_exec` line 806
 
 ```sql
 SET search_path = {quoted}
 ```
 
-`api_sql_exec` line 966
+`api_sql_exec` line 1063
 
 ```sql
 COPY ... TO STDOUT and COPY ... FROM STDIN send the data over the client connection, which the editor does not carry. Run the SELECT and use Export CSV, or COPY to or from a file on the server.
 ```
 
-`_search_path_diagnosis` line 1088
+`_search_path_diagnosis` line 1186
 
 ```sql
 SHOW search_path
 ```
 
-`_resolve_missing_relation` line 1117
+`_resolve_missing_relation` line 1215
 
 ```sql
 SELECT n.nspname
@@ -131,85 +131,49 @@ SELECT n.nspname
  ORDER BY n.nspname
 ```
 
-`api_sql_validate` line 1182
+`api_sql_validate` line 1278
 
 ```sql
 SET search_path = {_quote_search_path(sp_parts)}
 ```
 
-`api_sql_validate` line 1185
-
-```sql
-EXPLAIN (FORMAT TEXT, GENERIC_PLAN) {sql}
-```
-
-`api_sql_actual_plans` line 1402
+`api_sql_actual_plans` line 1505
 
 ```sql
 SELECT current_database() AS d
 ```
 
-`api_sql_explain` line 1438
+`api_sql_explain` line 1550
 
 ```sql
 COPY table directly (without SELECT) cannot be EXPLAINed. Use COPY (SELECT ...) TO ...
 ```
 
-**error** - `api_sql_explain` line 1451
-
-```sql
-EXPLAIN does not support this statement (allowed: {', '.join(_EXPLAINABLE_PREFIXES)})
-```
-
-`api_sql_explain._apply_sp` line 1480
+`api_sql_explain._apply_sp` line 1582
 
 ```sql
 SET search_path = {_quote_search_path(sp_parts)}
 ```
 
-`api_sql_explain._run_explain` line 1511
-
-```sql
-EXPLAIN (FORMAT JSON, GENERIC_PLAN) {sql}
-```
-
-`api_sql_explain._run_explain` line 1519
-
-```sql
-PREPARE {pname} ({ptypes}) AS {sql}
-```
-
-`api_sql_explain._run_explain` line 1521
-
-```sql
-EXPLAIN (FORMAT JSON) EXECUTE {pname}({nulls})
-```
-
-`api_sql_explain._run_explain` line 1532
+`api_sql_explain._run_explain` line 1631
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS, WAL{io_opt}, VERBOSE, FORMAT JSON) {sql}
 ```
 
-`api_sql_explain._run_explain` line 1536
+`api_sql_explain._run_explain` line 1636
 
 ```sql
 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {sql}
 ```
 
-`api_sql_explain._run_explain` line 1538
+`api_sql_explain._run_explain` line 1638
 
 ```sql
 EXPLAIN (FORMAT JSON) {sql}
 ```
 
-**extra** - `api_sql_explain` line 1611
-
-```sql
-ANALYZE write stmt: executed in tx + ROLLBACK (changes discarded).
-```
-
-`api_sql_live_queries` line 1790
+`api_sql_live_queries` line 1909
 
 ```sql
 SELECT pid,
@@ -228,19 +192,19 @@ ORDER BY (state = 'active') DESC, query_start NULLS LAST
 LIMIT 50
 ```
 
-`api_sql_stat_queries` line 1825
+`api_sql_stat_queries` line 1944
 
 ```sql
 SELECT 1 FROM pg_extension WHERE extname='pg_stat_statements'
 ```
 
-**remedy** - `api_sql_stat_queries` line 1839
+**remedy** - `api_sql_stat_queries` line 1958
 
 ```sql
 CREATE EXTENSION pg_stat_statements;  -- also add it to shared_preload_libraries and restart
 ```
 
-`api_sql_stat_queries` line 1859
+`api_sql_stat_queries` line 1978
 
 ```sql
 SELECT s.queryid::text AS qid,
@@ -254,19 +218,19 @@ SELECT s.queryid::text AS qid,
 FROM
 ```
 
-**remedy** - `api_sql_stat_queries` line 1891
+**remedy** - `api_sql_stat_queries` line 2010
 
 ```sql
 ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements';  -- then restart the cluster
 ```
 
-`api_sql_hints` line 2058
+`api_sql_hints` line 2177
 
 ```sql
 SELECT current_schemas(false) AS sp
 ```
 
-`api_sql_hints` line 2061
+`api_sql_hints` line 2180
 
 ```sql
 SELECT n.nspname AS schema
@@ -280,7 +244,7 @@ ORDER BY
   n.nspname
 ```
 
-`api_sql_hints` line 2074
+`api_sql_hints` line 2193
 
 ```sql
 SELECT n.nspname AS schema,
@@ -297,7 +261,7 @@ WHERE c.relkind IN ('r','v','m','p','f')
 ORDER BY n.nspname, c.relname
 ```
 
-`api_sql_hints` line 2093
+`api_sql_hints` line 2212
 
 ```sql
 SELECT a.attrelid::bigint AS oid,
@@ -310,7 +274,7 @@ WHERE a.attrelid = ANY(%s)
 ORDER BY a.attrelid, a.attnum
 ```
 
-`api_sql_hints` line 2118
+`api_sql_hints` line 2237
 
 ```sql
 SELECT DISTINCT n.nspname AS schema, p.proname AS name
@@ -321,49 +285,49 @@ WHERE n.nspname NOT IN ('pg_catalog','information_schema')
 ORDER BY n.nspname, p.proname
 ```
 
-`api_sql_index_tryout` line 2236
+`api_sql_index_tryout` line 2358
 
 ```sql
 SELECT 1 FROM pg_extension WHERE extname = 'hypopg'
 ```
 
-`api_sql_index_tryout` line 2238
+`api_sql_index_tryout` line 2360
 
 ```sql
 SELECT 1 FROM pg_available_extensions WHERE name = 'hypopg'
 ```
 
-`api_sql_index_tryout.plan` line 2253
+`api_sql_index_tryout.plan` line 2371
 
 ```sql
 EXPLAIN (FORMAT JSON) {inner}
 ```
 
-`api_sql_index_tryout` line 2267
+`api_sql_index_tryout` line 2385
 
 ```sql
 SELECT indexname FROM {_hypo_create}(%s)
 ```
 
-`api_sql_index_tryout` line 2276
+`api_sql_index_tryout` line 2394
 
 ```sql
 SELECT pg_size_pretty({_hypo_size}(indexrelid)) FROM {_hypo_list}() WHERE indexname = %s
 ```
 
-`api_sql_index_tryout` line 2283
+`api_sql_index_tryout` line 2401
 
 ```sql
 SELECT {_hypo_reset}()
 ```
 
-`(module)` line 2334
+`(module)` line 2452
 
 ```sql
 CREATE INDEX
 ```
 
-`api_sql_running` line 2374
+`api_sql_running` line 2492
 
 ```sql
 SELECT pid, state, wait_event_type, wait_event,
@@ -377,33 +341,33 @@ SELECT pid, state, wait_event_type, wait_event,
  LIMIT 1
 ```
 
-`api_sql_running` line 2420
+`api_sql_running` line 2538
 
 ```sql
 SELECT row_to_json(p)::text AS j FROM {view} p WHERE pid = %s
 ```
 
-`api_sql_ddl_preflight` line 2530
+`api_sql_ddl_preflight` line 2648
 
 ```sql
 SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = %s AND c.relkind IN ('r','p','m','i')
 ```
 
-`api_sql_ddl_preflight` line 2535
+`api_sql_ddl_preflight` line 2653
 
 ```sql
 SELECT c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
  WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`api_sql_ddl_preflight` line 2540
+`api_sql_ddl_preflight` line 2658
 
 ```sql
 SELECT c.oid FROM pg_class c WHERE c.relname = %s AND pg_table_is_visible(c.oid)
 ```
 
-`api_sql_cancel` line 2629
+`api_sql_cancel` line 2747
 
 ```sql
 SELECT pid, {fn}(pid) AS signalled
@@ -411,49 +375,49 @@ SELECT pid, {fn}(pid) AS signalled
  WHERE application_name = %s AND pid <> pg_backend_pid()
 ```
 
-`api_sql_cancel` line 2642
+`api_sql_cancel` line 2760
 
 ```sql
 SELECT %s(%s)
 ```
 
-`_page_count` line 2983
+`_page_count` line 3104
 
 ```sql
 SET LOCAL statement_timeout = %d
 ```
 
-`_page_count` line 2988
+`_page_count` line 3109
 
 ```sql
 ROLLBACK TO SAVEPOINT dbapguin_pc
 ```
 
-`_page_count` line 2989
+`_page_count` line 3110
 
 ```sql
 SET LOCAL statement_timeout = 0
 ```
 
-`_page_count` line 2993
+`_page_count` line 3114
 
 ```sql
 SET LOCAL statement_timeout = 0
 ```
 
-`api_sql_page_open` line 3092
+`api_sql_page_open` line 3213
 
 ```sql
 SET LOCAL search_path = {_quote_search_path(sp_parts)}
 ```
 
-`api_sql_page_open` line 3093
+`api_sql_page_open` line 3214
 
 ```sql
 SET LOCAL statement_timeout = %d
 ```
 
-`api_sql_page_open` line 3101
+`api_sql_page_open` line 3222
 
 ```sql
 SET LOCAL application_name = %s

@@ -1,6 +1,6 @@
 # The rest of the app
 
-[All parts](README.md) · 839 statements
+[All parts](README.md) · 845 statements
 
 ## app.py
 
@@ -204,31 +204,31 @@ SELECT boot_val FROM pg_settings WHERE name = 'search_path'
 ALTER ROLE {role} SET search_path TO
 ```
 
-`api_db_check_cancel` line 3566
+`api_db_check_cancel` line 3569
 
 ```sql
 SET statement_timeout = 5000
 ```
 
-`api_db_check_cancel` line 3568
+`api_db_check_cancel` line 3571
 
 ```sql
 SELECT {fn}(%s)
 ```
 
-`api_db_check_cancel` line 3573
+`api_db_check_cancel` line 3576
 
 ```sql
 SELECT pid, {fn}(pid) FROM pg_stat_activity WHERE application_name = %s AND pid <> pg_backend_pid()
 ```
 
-`api_db_check_cancel` line 3583
+`api_db_check_cancel` line 3586
 
 ```sql
 SELECT {fn}({', '.join((str(p) for p in signalled))})
 ```
 
-`_schema_extensions` line 3895
+`_schema_extensions` line 3898
 
 ```sql
 WITH owned AS (
@@ -260,13 +260,13 @@ SELECT e.extname AS name, e.extversion AS version,
  ORDER BY owned.n DESC, e.extname
 ```
 
-`_schema_extensions` line 3926
+`_schema_extensions` line 3929
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s;
 ```
 
-`_schema_extensions` line 3943
+`_schema_extensions` line 3946
 
 ```sql
 SELECT DISTINCT e.extname AS name, e.extversion AS version,
@@ -294,13 +294,13 @@ SELECT DISTINCT e.extname AS name, e.extversion AS version,
  ORDER BY 1
 ```
 
-`_schema_extensions` line 3974
+`_schema_extensions` line 3977
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS %s SCHEMA %s;
 ```
 
-`_schema_extension_config_tables` line 4006
+`_schema_extension_config_tables` line 4009
 
 ```sql
 SELECT e.extname                        AS extension,
@@ -317,25 +317,25 @@ SELECT e.extname                        AS extension,
  ORDER BY e.extname, n.nspname, c.relname
 ```
 
-`_schema_extension_config_tables` line 4039
+`_schema_extension_config_tables` line 4042
 
 ```sql
 SELECT count(*) AS n FROM %s %s
 ```
 
-`_schema_extension_config_tables` line 4051
+`_schema_extension_config_tables` line 4054
 
 ```sql
 SELECT * FROM %s %s;
 ```
 
-`_schema_extension_config_tables` line 4051
+`_schema_extension_config_tables` line 4054
 
 ```sql
 SELECT * FROM %s;
 ```
 
-`_schema_superuser_objects` line 4078
+`_schema_superuser_objects` line 4081
 
 ```sql
 SELECT p.proname AS name,
@@ -355,13 +355,13 @@ SELECT p.proname AS name,
  ORDER BY p.proname
 ```
 
-`_fetch_pg_files` line 4186
+`_fetch_pg_files` line 4189
 
 ```sql
 SELECT name, setting FROM pg_settings WHERE name = ANY(%s)
 ```
 
-`_detect_provider` line 4505
+`_detect_provider` line 4508
 
 ```sql
 SELECT
@@ -400,37 +400,37 @@ SELECT
                                                                             AS session_superuser
 ```
 
-`_hba_write_copy` line 4633
+`_hba_write_copy` line 4636
 
 ```sql
 COPY (SELECT nullif(l, '') FROM unnest(%s::text[])         WITH ORDINALITY t(l, n) ORDER BY n) TO %s (FORMAT csv, DELIMITER E'\x01', QUOTE E'\x02', ESCAPE E'\x02')
 ```
 
-`_hba_write_file_lines` line 4672
+`_hba_write_file_lines` line 4675
 
 ```sql
 SELECT lo_export(%s, %s)
 ```
 
-`_hba_write_file_lines` line 4673
+`_hba_write_file_lines` line 4676
 
 ```sql
 SELECT lo_unlink(%s)
 ```
 
-`_hba_write_file_lines` line 4681
+`_hba_write_file_lines` line 4684
 
 ```sql
 SELECT lo_unlink(%s)
 ```
 
-`_hba_peers` line 4722
+`_hba_peers` line 4725
 
 ```sql
 SELECT pg_is_in_recovery() AS rec
 ```
 
-`_hba_peers` line 4728
+`_hba_peers` line 4731
 
 ```sql
 SELECT COALESCE(host(client_addr), 'local') AS client,
@@ -439,7 +439,7 @@ SELECT COALESCE(host(client_addr), 'local') AS client,
   FROM pg_stat_replication
 ```
 
-`_hba_peers` line 4739
+`_hba_peers` line 4742
 
 ```sql
 SELECT slot_name, slot_type, active
@@ -447,13 +447,13 @@ SELECT slot_name, slot_type, active
  WHERE slot_type = 'physical'
 ```
 
-`_hba_list_backups` line 4760
+`_hba_list_backups` line 4763
 
 ```sql
 SELECT n.name AS name, (pg_stat_file(%s || '/' || n.name)).size AS size FROM pg_ls_dir(%s) AS n(name)
 ```
 
-`_hba_list_backups` line 4771
+`_hba_list_backups` line 4774
 
 ```sql
 SELECT pg_ls_dir(%s) AS name
@@ -609,79 +609,79 @@ SELECT x.indrelid AS reloid, i.relname AS name, am.amname AS method,
 
 ## compare_apply.py
 
-`Catalog._one` line 280
+`Catalog._one` line 225
 
 ```sql
 ROLLBACK TO SAVEPOINT dbap_classify
 ```
 
-`Catalog.fk_referenced` line 306
+`Catalog.fk_referenced` line 251
 
 ```sql
 SELECT pg_catalog.to_regclass(%s) IS NOT NULL, (SELECT pg_catalog.format('%%I.%%I', n.nspname, r.relname)    FROM pg_catalog.pg_constraint con    JOIN pg_catalog.pg_class r ON r.oid = con.confrelid    JOIN pg_catalog.pg_namespace n ON n.oid = r.relnamespace   WHERE con.conrelid = pg_catalog.to_regclass(%s) AND con.conname = %s     AND con.contype = 'f' AND con.confrelid <> con.conrelid)
 ```
 
-`Catalog.fk_tables` line 343
+`Catalog.fk_tables` line 288
 
 ```sql
 SELECT pg_catalog.to_regclass(%s) IS NOT NULL
 ```
 
-`Catalog.fk_tables` line 350
+`Catalog.fk_tables` line 295
 
 ```sql
 SELECT 'referenced' AS side, pg_catalog.format('%%I.%%I', n.nspname, r.relname) AS other  FROM pg_catalog.pg_constraint con  JOIN pg_catalog.pg_class r ON r.oid = con.confrelid  JOIN pg_catalog.pg_namespace n ON n.oid = r.relnamespace WHERE con.contype = 'f' AND con.conrelid = pg_catalog.to_regclass(%s)   AND con.confrelid <> con.conrelid   AND (%s = '' OR EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a                            WHERE a.attrelid = con.conrelid AND a.attname = %s                              AND a.attnum = ANY (con.conkey))) UNION SELECT 'referencing', pg_catalog.format('%%I.%%I', n.nspname, r.relname)  FROM pg_catalog.pg_constraint con  JOIN pg_catalog.pg_class r ON r.oid = con.conrelid  JOIN pg_catalog.pg_namespace n ON n.oid = r.relnamespace WHERE con.contype = 'f' AND con.confrelid = pg_catalog.to_regclass(%s)   AND con.confrelid <> con.conrelid   AND (%s = '' OR EXISTS (SELECT 1 FROM pg_catalog.pg_attribute a                            WHERE a.attrelid = con.confrelid AND a.attname = %s                              AND a.attnum = ANY (con.confkey))) ORDER BY 1, 2
 ```
 
-`Catalog.column_type` line 384
+`Catalog.column_type` line 329
 
 ```sql
 SELECT pg_catalog.format_type(a.atttypid, a.atttypmod) FROM pg_catalog.pg_attribute a WHERE a.attrelid = pg_catalog.to_regclass(%s) AND a.attname = %s AND a.attnum > 0 AND NOT a.attisdropped
 ```
 
-`Catalog.volatile` line 397
+`Catalog.volatile` line 342
 
 ```sql
 SELECT DISTINCT proname::text FROM pg_catalog.pg_proc WHERE proname = ANY(%s) AND provolatile = 'v'
 ```
 
-`copy_targets` line 1103
+`copy_targets` line 1048
 
 ```sql
 SELECT pg_catalog.current_setting('search_path')
 ```
 
-`copy_targets` line 1105
+`copy_targets` line 1050
 
 ```sql
 SELECT pg_catalog.set_config('search_path', '', false)
 ```
 
-`copy_targets` line 1123
+`copy_targets` line 1068
 
 ```sql
 SELECT c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`copy_targets` line 1132
+`copy_targets` line 1077
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`copy_targets` line 1140
+`copy_targets` line 1085
 
 ```sql
 SELECT c.relname FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname || '.' || t.tgname = %s
 ```
 
-`copy_targets` line 1144
+`copy_targets` line 1089
 
 ```sql
 SELECT c.relname FROM pg_rewrite r JOIN pg_class c ON c.oid = r.ev_class JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname || '.' || r.rulename = %s
 ```
 
-`copy_targets` line 1166
+`copy_targets` line 1111
 
 ```sql
 SELECT p.proname, pg_catalog.pg_get_function_identity_arguments(p.oid)
@@ -691,79 +691,79 @@ SELECT p.proname, pg_catalog.pg_get_function_identity_arguments(p.oid)
  LIMIT 1
 ```
 
-`copy_targets` line 1180
+`copy_targets` line 1125
 
 ```sql
 SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = %s AND t.typname = %s
 ```
 
-`copy_targets` line 1183
+`copy_targets` line 1128
 
 ```sql
 SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`copy_targets` line 1191
+`copy_targets` line 1136
 
 ```sql
 SELECT pg_catalog.set_config('search_path', %s, false)
 ```
 
-`permission_problems` line 1204
+`permission_problems` line 1149
 
 ```sql
 SELECT current_setting('server_version_num')::int
 ```
 
-`permission_problems` line 1214
+`permission_problems` line 1159
 
 ```sql
 SELECT pg_catalog.pg_get_userbyid(c.relowner), pg_catalog.pg_has_role(c.relowner, 'USAGE') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`permission_problems` line 1219
+`permission_problems` line 1164
 
 ```sql
 SELECT pg_catalog.pg_get_userbyid(t.typowner), pg_catalog.pg_has_role(t.typowner, 'USAGE') FROM pg_catalog.pg_type t JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = %s AND t.typname = %s
 ```
 
-`permission_problems` line 1224
+`permission_problems` line 1169
 
 ```sql
 SELECT pg_catalog.pg_get_userbyid(p.proowner), pg_catalog.pg_has_role(p.proowner, 'USAGE') FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = %s AND p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' = %s
 ```
 
-`permission_problems` line 1231
+`permission_problems` line 1176
 
 ```sql
 SELECT pg_catalog.pg_get_userbyid(c.relowner), pg_catalog.pg_has_role(c.relowner, 'USAGE') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`permission_problems` line 1236
+`permission_problems` line 1181
 
 ```sql
 SELECT pg_catalog.pg_get_userbyid(nspowner), pg_catalog.pg_has_role(nspowner, 'USAGE') FROM pg_catalog.pg_namespace WHERE nspname = %s
 ```
 
-`permission_problems` line 1243
+`permission_problems` line 1188
 
 ```sql
 SELECT pg_catalog.has_schema_privilege(n.oid, 'CREATE') FROM pg_catalog.pg_namespace n WHERE n.nspname = %s
 ```
 
-`permission_problems` line 1259
+`permission_problems` line 1204
 
 ```sql
 SELECT pg_catalog.pg_has_role(r.oid, %s) FROM pg_catalog.pg_roles r WHERE r.rolname = %s
 ```
 
-`permission_problems` line 1268
+`permission_problems` line 1213
 
 ```sql
 SELECT rolcreaterole OR rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user
 ```
 
-`execute` line 1340
+`execute` line 1285
 
 ```sql
 ROLLBACK TO SAVEPOINT dbap_cmp_dry
@@ -2008,49 +2008,49 @@ SELECT current_setting('is_superuser') = 'on' OR COALESCE((SELECT pg_has_role(cu
 SELECT d.datistemplate FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()
 ```
 
-`_conn_in_recovery` line 632
+`_conn_in_recovery` line 649
 
 ```sql
 SELECT pg_is_in_recovery()
 ```
 
-`_connect` line 742
+`_connect` line 759
 
 ```sql
 SET lock_timeout = '{int(lock_timeout_ms)}ms'
 ```
 
-`_connect` line 743
+`_connect` line 760
 
 ```sql
 SET statement_timeout = '{_stmt_to}'
 ```
 
-`_connect` line 744
+`_connect` line 761
 
 ```sql
 SET application_name = 'DBApguin'
 ```
 
-`_connect` line 764
+`_connect` line 781
 
 ```sql
 RESET search_path
 ```
 
-`_connect` line 776
+`_connect` line 793
 
 ```sql
 SET ROLE {_qi(ctx_role)}
 ```
 
-`_connect` line 778
+`_connect` line 795
 
 ```sql
 SET ROLE {_qi(conn_role)}
 ```
 
-`_connect` line 800
+`_connect` line 817
 
 ```sql
 SELECT pg_catalog.set_config('search_path', {_literal_str(quoted)} || ', ' || pg_catalog.current_setting('search_path'), false)
@@ -2062,6 +2062,44 @@ SELECT pg_catalog.set_config('search_path', {_literal_str(quoted)} || ', ' || pg
 
 ```sql
 SET default_tablespace = '';
+```
+
+## plan_sql.py
+
+`explain_rows` line 76
+
+```sql
+EXPLAIN ({opts}{', GENERIC_PLAN' if nums else ''}) {sql}
+```
+
+`explain_rows` line 88
+
+```sql
+PREPARE {name} ({types}) AS {sql}
+```
+
+`explain_rows` line 91
+
+```sql
+SET plan_cache_mode = force_generic_plan
+```
+
+`explain_rows` line 92
+
+```sql
+EXPLAIN ({opts}) EXECUTE {name}({', '.join(['NULL'] * nums[-1])})
+```
+
+`explain_rows` line 96
+
+```sql
+ROLLBACK TO SAVEPOINT _dbapguin_plan
+```
+
+`explain_rows` line 101
+
+```sql
+RESET plan_cache_mode
 ```
 
 ## preimage.py
@@ -2180,7 +2218,13 @@ SELECT a.attname, pg_get_expr(d.adbin, d.adrelid), a.attnotnull, a.attstorage, {
 SELECT obj_description(%s, 'pg_class')
 ```
 
-`_catalog_relation_defs` line 416
+`_catalog_relation_defs` line 423
+
+```sql
+SELECT a.attname, k.conname, k.conislocal FROM pg_constraint k JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1] WHERE k.conrelid = %s AND k.contype = 'n' ORDER BY a.attnum
+```
+
+`_catalog_relation_defs` line 428
 
 ```sql
 SELECT a.attnum, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
@@ -2196,85 +2240,91 @@ SELECT a.attnum, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull,
  ORDER BY a.attnum
 ```
 
-`_catalog_relation_defs` line 461
+`_catalog_relation_defs` line 482
 
 ```sql
 ALTER {word} {cref} {f'SET DEFAULT {default};' if default else 'DROP DEFAULT;'}
 ```
 
-`_catalog_relation_defs` line 463
+`_catalog_relation_defs` line 486
+
+```sql
+ALTER {word} {cref} {f'SET DEFAULT {default};' if default else 'DROP DEFAULT;'}
+```
+
+`_catalog_relation_defs` line 488
 
 ```sql
 ALTER {word} {cref} SET NOT NULL;
 ```
 
-`_catalog_relation_defs` line 469
+`_catalog_relation_defs` line 494
 
 ```sql
 ALTER TABLE {cref} SET STORAGE {_STORAGE.get(storage, 'EXTENDED')};
 ```
 
-`_catalog_relation_defs` line 472
+`_catalog_relation_defs` line 497
 
 ```sql
 ALTER TABLE {cref} SET COMPRESSION {_COMPRESSION[compression]};
 ```
 
-`_catalog_relation_defs` line 474
+`_catalog_relation_defs` line 499
 
 ```sql
 ALTER {word} {cref} SET STATISTICS {stattarget};
 ```
 
-`_catalog_relation_defs` line 481
+`_catalog_relation_defs` line 506
 
 ```sql
 ALTER {word} {cref} SET ({', '.join(attoptions)});
 ```
 
-`_catalog_relation_defs` line 483
+`_catalog_relation_defs` line 508
 
 ```sql
 ALTER FOREIGN TABLE {cref} OPTIONS ({_fdw_options(fdwoptions)});
 ```
 
-`_catalog_relation_defs` line 485
+`_catalog_relation_defs` line 510
 
 ```sql
 COMMENT ON COLUMN {ref}.{_ident(cn)} IS {_lit(ccomment)};
 ```
 
-**head** - `_catalog_relation_defs` line 486
+**head** - `_catalog_relation_defs` line 511
 
 ```sql
 CREATE {'UNLOGGED ' if persistence == 'u' else ''}{'FOREIGN TABLE' if kind == 'f' else 'TABLE'} {ref}
 ```
 
-`_catalog_relation_defs` line 491
+`_catalog_relation_defs` line 516
 
 ```sql
 WITH ({', '.join(reloptions)})
 ```
 
-`_catalog_relation_defs` line 494
+`_catalog_relation_defs` line 519
 
 ```sql
 SELECT s.srvname, f.ftoptions FROM pg_foreign_table f JOIN pg_foreign_server s ON s.oid = f.ftserver WHERE f.ftrelid = %s
 ```
 
-`_catalog_relation_defs` line 507
+`_catalog_relation_defs` line 533
 
 ```sql
 SELECT conname, pg_get_constraintdef(oid, true), conislocal FROM pg_constraint WHERE conrelid = %s AND contype IN ('p','u','c','f','x') {own}ORDER BY contype DESC, conname
 ```
 
-**line** - `_catalog_relation_defs` line 512
+**line** - `_catalog_relation_defs` line 538
 
 ```sql
 ALTER {word} {ref} ADD CONSTRAINT {_ident(conname)} {condef};
 ```
 
-`_catalog_relation_defs` line 516
+`_catalog_relation_defs` line 542
 
 ```sql
 SELECT pg_get_indexdef(i.indexrelid), obj_description(i.indexrelid, 'pg_class')
@@ -2285,13 +2335,13 @@ SELECT pg_get_indexdef(i.indexrelid), obj_description(i.indexrelid, 'pg_class')
  ORDER BY 1
 ```
 
-`_catalog_relation_defs` line 528
+`_catalog_relation_defs` line 554
 
 ```sql
 COMMENT ON INDEX {_ident(schema)}.{iname} IS {_lit(icomment)};
 ```
 
-`_catalog_relation_defs` line 533
+`_catalog_relation_defs` line 559
 
 ```sql
 SELECT t.tgname, pg_get_triggerdef(t.oid, true), t.tgenabled, {tgparent_col},
@@ -2300,31 +2350,31 @@ SELECT t.tgname, pg_get_triggerdef(t.oid, true), t.tgenabled, {tgparent_col},
  ORDER BY t.tgname
 ```
 
-`_catalog_relation_defs` line 542
+`_catalog_relation_defs` line 568
 
 ```sql
 ALTER {word} {ref} {_TRIGGER_STATE.get(enabled, 'ENABLE TRIGGER')} {_ident(tgname)};
 ```
 
-`_catalog_relation_defs` line 546
+`_catalog_relation_defs` line 572
 
 ```sql
 SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = %s
 ```
 
-`_catalog_relation_defs` line 549
+`_catalog_relation_defs` line 575
 
 ```sql
 ALTER TABLE {ref} ENABLE ROW LEVEL SECURITY;
 ```
 
-`_catalog_relation_defs` line 551
+`_catalog_relation_defs` line 577
 
 ```sql
 ALTER TABLE {ref} FORCE ROW LEVEL SECURITY;
 ```
 
-`_catalog_relation_defs` line 555
+`_catalog_relation_defs` line 581
 
 ```sql
 SELECT polname, {permissive_col}, polcmd,
@@ -2333,61 +2383,61 @@ SELECT polname, {permissive_col}, polcmd,
   FROM pg_policy WHERE polrelid = %s ORDER BY polname
 ```
 
-**st** - `_catalog_relation_defs` line 563
+**st** - `_catalog_relation_defs` line 589
 
 ```sql
 CREATE POLICY {_ident(pname)} ON {ref}{'' if permissive else ' AS RESTRICTIVE'} FOR {cmd.get(pcmd, 'ALL')}
 ```
 
-`_catalog_relation_defs` line 569
+`_catalog_relation_defs` line 595
 
 ```sql
 WITH CHECK ({check})
 ```
 
-`_catalog_relation_defs` line 573
+`_catalog_relation_defs` line 599
 
 ```sql
 SELECT pg_get_ruledef(oid, true) FROM pg_rewrite WHERE ev_class = %s AND rulename <> '_RETURN' ORDER BY rulename
 ```
 
-`_catalog_relation_defs` line 582
+`_catalog_relation_defs` line 608
 
 ```sql
 ALTER {word} {ref} REPLICA IDENTITY FULL;
 ```
 
-`_catalog_relation_defs` line 584
+`_catalog_relation_defs` line 610
 
 ```sql
 ALTER {word} {ref} REPLICA IDENTITY NOTHING;
 ```
 
-`_catalog_relation_defs` line 586
+`_catalog_relation_defs` line 612
 
 ```sql
 SELECT ic.relname FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid WHERE i.indrelid = %s AND i.indisreplident
 ```
 
-`_catalog_relation_defs` line 590
+`_catalog_relation_defs` line 616
 
 ```sql
 ALTER TABLE {ref} REPLICA IDENTITY USING INDEX {_ident(ri[0])};
 ```
 
-`_catalog_relation_defs` line 594
+`_catalog_relation_defs` line 620
 
 ```sql
 SELECT t.spcname FROM pg_class c JOIN pg_tablespace t ON t.oid = c.reltablespace WHERE c.oid = %s
 ```
 
-`_catalog_relation_defs` line 597
+`_catalog_relation_defs` line 623
 
 ```sql
 ALTER TABLE {ref} SET TABLESPACE {_ident(spc[0])};
 ```
 
-`_catalog_relation_defs` line 598
+`_catalog_relation_defs` line 624
 
 ```sql
 SELECT ic.relname, t.spcname FROM pg_index i JOIN pg_class ic ON ic.oid = i.indexrelid
@@ -2395,74 +2445,74 @@ SELECT ic.relname, t.spcname FROM pg_index i JOIN pg_class ic ON ic.oid = i.inde
  WHERE i.indrelid = %s ORDER BY ic.relname
 ```
 
-`_catalog_relation_defs` line 603
+`_catalog_relation_defs` line 629
 
 ```sql
 ALTER INDEX {_ident(schema)}.{_ident(iname)} SET TABLESPACE {_ident(ispc)};
 ```
 
-`_catalog_relation_defs` line 604
+`_catalog_relation_defs` line 630
 
 ```sql
 ALTER {word} {ref} OWNER TO {_ident(owner)};
 ```
 
-`_catalog_relation_defs` line 606
+`_catalog_relation_defs` line 632
 
 ```sql
 COMMENT ON {word} {ref} IS {_lit(comment)};
 ```
 
-`_catalog_relation_defs` line 617
+`_catalog_relation_defs` line 643
 
 ```sql
 ALTER SEQUENCE {_ident(sschema)}.{_ident(sname)} OWNED BY {ref}.{_ident(col)};
 ```
 
-`_catalog_relation_defs` line 623
+`_catalog_relation_defs` line 649
 
 ```sql
 COMMENT ON SEQUENCE {sref} IS {_lit(scomment)};
 ```
 
-`_catalog_relation_defs` line 627
+`_catalog_relation_defs` line 653
 
 ```sql
 SELECT pg_get_viewdef(%s, true)
 ```
 
-`_catalog_relation_defs` line 630
+`_catalog_relation_defs` line 656
 
 ```sql
 WITH ({', '.join(reloptions)})
 ```
 
-`_catalog_relation_defs` line 631
+`_catalog_relation_defs` line 657
 
 ```sql
 SELECT t.spcname FROM pg_class c JOIN pg_tablespace t ON t.oid = c.reltablespace WHERE c.oid = %s
 ```
 
-`_catalog_relation_defs` line 633
+`_catalog_relation_defs` line 659
 
 ```sql
 CREATE {word} {ref}{vopts}{f' TABLESPACE {_ident(vspc[0])}' if vspc else ''} AS
 {body}{' WITH NO DATA' if kind == 'm' else ''};
 ```
 
-`_catalog_relation_defs` line 636
+`_catalog_relation_defs` line 662
 
 ```sql
 SELECT pg_get_indexdef(indexrelid) FROM pg_index WHERE indrelid = %s ORDER BY 1
 ```
 
-`_catalog_relation_defs` line 641
+`_catalog_relation_defs` line 667
 
 ```sql
 SELECT pg_get_ruledef(oid, true) FROM pg_rewrite WHERE ev_class = %s AND rulename <> '_RETURN' ORDER BY rulename
 ```
 
-`_catalog_relation_defs` line 649
+`_catalog_relation_defs` line 675
 
 ```sql
 SELECT a.attname, pg_get_expr(d.adbin, d.adrelid), col_description(a.attrelid, a.attnum)
@@ -2471,37 +2521,37 @@ SELECT a.attname, pg_get_expr(d.adbin, d.adrelid), col_description(a.attrelid, a
                             ORDER BY a.attnum
 ```
 
-`_catalog_relation_defs` line 656
+`_catalog_relation_defs` line 682
 
 ```sql
 ALTER VIEW {ref} ALTER COLUMN {_ident(cn)} SET DEFAULT {vdefault};
 ```
 
-`_catalog_relation_defs` line 658
+`_catalog_relation_defs` line 684
 
 ```sql
 COMMENT ON COLUMN {ref}.{_ident(cn)} IS {_lit(ccomment)};
 ```
 
-`_catalog_relation_defs` line 659
+`_catalog_relation_defs` line 685
 
 ```sql
 SELECT pg_get_triggerdef(oid, true) FROM pg_trigger WHERE tgrelid = %s AND NOT tgisinternal ORDER BY tgname
 ```
 
-`_catalog_relation_defs` line 663
+`_catalog_relation_defs` line 689
 
 ```sql
 ALTER {word} {ref} OWNER TO {_ident(owner)};
 ```
 
-`_catalog_relation_defs` line 665
+`_catalog_relation_defs` line 691
 
 ```sql
 COMMENT ON {word} {ref} IS {_lit(comment)};
 ```
 
-`_index_defs` line 701
+`_index_defs` line 727
 
 ```sql
 SELECT i.indexrelid, pg_get_indexdef(i.indexrelid), obj_description(i.indexrelid, 'pg_class'),
@@ -2513,19 +2563,19 @@ SELECT i.indexrelid, pg_get_indexdef(i.indexrelid), obj_description(i.indexrelid
  WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`_index_defs` line 716
+`_index_defs` line 742
 
 ```sql
 ALTER TABLE {_ident(tschema)}.{_ident(tname)} ADD CONSTRAINT {_ident(conname)} {condef};
 ```
 
-`_index_defs` line 720
+`_index_defs` line 746
 
 ```sql
 COMMENT ON INDEX {_ident(schema)}.{_ident(name)} IS {_lit(comment)};
 ```
 
-`_type_defs` line 732
+`_type_defs` line 758
 
 ```sql
 SELECT t.oid, t.typtype, pg_get_userbyid(t.typowner), obj_description(t.oid, 'pg_type'),
@@ -2535,31 +2585,31 @@ SELECT t.oid, t.typtype, pg_get_userbyid(t.typowner), obj_description(t.oid, 'pg
  WHERE n.nspname = %s AND t.typname = %s
 ```
 
-`_type_defs` line 746
+`_type_defs` line 772
 
 ```sql
 SELECT enumlabel FROM pg_enum WHERE enumtypid = %s ORDER BY enumsortorder
 ```
 
-`_type_defs` line 748
+`_type_defs` line 774
 
 ```sql
 CREATE TYPE {ref} AS ENUM ({labels});
 ```
 
-**line** - `_type_defs` line 751
+**line** - `_type_defs` line 777
 
 ```sql
 CREATE DOMAIN {ref} AS {basetype}
 ```
 
-`_type_defs` line 760
+`_type_defs` line 786
 
 ```sql
 SELECT conname, pg_get_constraintdef(oid, true) FROM pg_constraint WHERE contypid = %s AND contype <> 'n' ORDER BY conname
 ```
 
-`_type_defs` line 766
+`_type_defs` line 792
 
 ```sql
 SELECT a.attname, format_type(a.atttypid, a.atttypmod),
@@ -2569,7 +2619,7 @@ SELECT a.attname, format_type(a.atttypid, a.atttypmod),
  WHERE a.attrelid = %s AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum
 ```
 
-`_type_defs` line 774
+`_type_defs` line 800
 
 ```sql
 CREATE TYPE {ref} AS (
@@ -2577,7 +2627,7 @@ CREATE TYPE {ref} AS (
 );
 ```
 
-`_type_defs` line 783
+`_type_defs` line 809
 
 ```sql
 SELECT format_type(r.rngsubtype, NULL),
@@ -2590,25 +2640,25 @@ SELECT format_type(r.rngsubtype, NULL),
   FROM pg_range r WHERE r.rngtypid = %s
 ```
 
-`_type_defs` line 805
+`_type_defs` line 831
 
 ```sql
 CREATE TYPE {ref} AS RANGE ({', '.join(parts)});
 ```
 
-`_type_defs` line 809
+`_type_defs` line 835
 
 ```sql
 ALTER {word} {ref} OWNER TO {_ident(owner)};
 ```
 
-`_type_defs` line 813
+`_type_defs` line 839
 
 ```sql
 COMMENT ON {word} {ref} IS {_lit(comment)};
 ```
 
-`_multirange_owners` line 827
+`_multirange_owners` line 853
 
 ```sql
 SELECT quote_ident(n.nspname) || '.' || quote_ident(t.typname), pg_get_userbyid(t.typowner)
@@ -2616,19 +2666,19 @@ SELECT quote_ident(n.nspname) || '.' || quote_ident(t.typname), pg_get_userbyid(
  WHERE r.rngtypid = ANY(%s::oid[]) ORDER BY t.oid
 ```
 
-`_multirange_owners` line 831
+`_multirange_owners` line 857
 
 ```sql
 ALTER TYPE {mref} OWNER TO {_ident(owner)};
 ```
 
-`_schema_contents` line 840
+`_schema_contents` line 866
 
 ```sql
 SELECT oid, pg_get_userbyid(nspowner), obj_description(oid, 'pg_namespace') FROM pg_namespace WHERE nspname = %s
 ```
 
-`_schema_contents` line 861
+`_schema_contents` line 887
 
 ```sql
 SELECT DISTINCT d.objid FROM pg_depend d JOIN pg_type t ON t.oid = d.refobjid
@@ -2638,19 +2688,19 @@ SELECT DISTINCT d.objid FROM pg_depend d JOIN pg_type t ON t.oid = d.refobjid
    AND c.relkind <> 'c' AND c.relnamespace = %s
 ```
 
-`_schema_contents` line 877
+`_schema_contents` line 903
 
 ```sql
 CREATE SCHEMA {_ident(schema)} AUTHORIZATION {_ident(owner)};
 ```
 
-`_schema_contents` line 879
+`_schema_contents` line 905
 
 ```sql
 COMMENT ON SCHEMA {_ident(schema)} IS {_lit(comment)};
 ```
 
-`_collation_defs` line 897
+`_collation_defs` line 923
 
 ```sql
 SELECT c.collname, pg_get_userbyid(c.collowner), obj_description(c.oid, 'pg_collation'),
@@ -2659,31 +2709,31 @@ SELECT c.collname, pg_get_userbyid(c.collowner), obj_description(c.oid, 'pg_coll
  WHERE n.nspname = %s ORDER BY c.oid
 ```
 
-`_collation_defs` line 918
+`_collation_defs` line 944
 
 ```sql
 CREATE COLLATION {ref} ({', '.join(opts)});
 ```
 
-`_collation_defs` line 919
+`_collation_defs` line 945
 
 ```sql
 ALTER COLLATION {ref} OWNER TO {_ident(owner)};
 ```
 
-`_collation_defs` line 921
+`_collation_defs` line 947
 
 ```sql
 COMMENT ON COLLATION {ref} IS {_lit(comment)};
 ```
 
-**head** - `_default_acl_lines` line 935
+**head** - `_default_acl_lines` line 961
 
 ```sql
 ALTER DEFAULT PRIVILEGES FOR ROLE {_ident(d['role'])} IN SCHEMA {_ident(schema)}
 ```
 
-`_aggregate_def` line 952
+`_aggregate_def` line 978
 
 ```sql
 SELECT pg_get_function_arguments(a.aggfnoid), p.pronargs, a.aggkind,
@@ -2700,7 +2750,7 @@ SELECT pg_get_function_arguments(a.aggfnoid), p.pronargs, a.aggkind,
   FROM pg_aggregate a JOIN pg_proc p ON p.oid = a.aggfnoid WHERE a.aggfnoid = %s
 ```
 
-`_aggregate_def` line 1007
+`_aggregate_def` line 1033
 
 ```sql
 CREATE AGGREGATE {ref}({'*' if nargs == 0 else args}) (
@@ -2708,7 +2758,7 @@ CREATE AGGREGATE {ref}({'*' if nargs == 0 else args}) (
 );
 ```
 
-`_routine_defs` line 1022
+`_routine_defs` line 1048
 
 ```sql
 SELECT p.oid, {kind_col}, pg_get_userbyid(p.proowner), obj_description(p.oid, 'pg_proc'),
@@ -2719,37 +2769,37 @@ SELECT p.oid, {kind_col}, pg_get_userbyid(p.proowner), obj_description(p.oid, 'p
  ORDER BY p.oid
 ```
 
-`_routine_defs` line 1046
+`_routine_defs` line 1072
 
 ```sql
 SELECT pg_get_functiondef(%s)
 ```
 
-`_routine_defs` line 1051
+`_routine_defs` line 1077
 
 ```sql
 ALTER {word} {rref} OWNER TO {_ident(owner)};
 ```
 
-`_routine_defs` line 1053
+`_routine_defs` line 1079
 
 ```sql
 COMMENT ON {word} {rref} IS {_lit(comment)};
 ```
 
-`_schema_defs` line 1064
+`_schema_defs` line 1090
 
 ```sql
 SELECT pg_get_userbyid(nspowner), nspacl::text FROM pg_namespace WHERE nspname = %s
 ```
 
-`_schema_defs` line 1069
+`_schema_defs` line 1095
 
 ```sql
 ALTER SCHEMA {_ident(name)} OWNER TO {_ident(row[0])};
 ```
 
-`_owner_defs` line 1086
+`_owner_defs` line 1112
 
 ```sql
 SELECT pg_get_userbyid(x.{ocol}) FROM {cat} x
@@ -2757,7 +2807,7 @@ SELECT pg_get_userbyid(x.{ocol}) FROM {cat} x
  WHERE n.nspname = %s AND x.{ncol} = %s
 ```
 
-`_inbound_fks` line 1108
+`_inbound_fks` line 1134
 
 ```sql
 SELECT DISTINCT tn.nspname, t.relname, k.conname, pg_get_constraintdef(k.oid, true)
@@ -2768,13 +2818,13 @@ SELECT DISTINCT tn.nspname, t.relname, k.conname, pg_get_constraintdef(k.oid, tr
  ORDER BY 1, 2, 3
 ```
 
-`_inbound_fks` line 1121
+`_inbound_fks` line 1147
 
 ```sql
 ALTER TABLE {_ident(tschema)}.{_ident(tname)} ADD CONSTRAINT {_ident(conname)} {condef};
 ```
 
-`_rel_oids` line 1130
+`_rel_oids` line 1156
 
 ```sql
 SELECT n.nspname, c.relname, c.oid, c.relkind::text
@@ -2783,98 +2833,98 @@ SELECT n.nspname, c.relname, c.oid, c.relkind::text
                      JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = u.r
 ```
 
-`_written_after_all` line 1229
+`_written_after_all` line 1255
 
 ```sql
 SELECT refclassid::regclass::text, refobjid FROM pg_depend WHERE classid = %s::regclass AND objid = %s AND deptype = 'i'
 ```
 
-`_written_after_all` line 1235
+`_written_after_all` line 1261
 
 ```sql
 SELECT n.nspname FROM pg_default_acl d JOIN pg_namespace n ON n.oid = d.defaclnamespace WHERE d.oid = %s
 ```
 
-`_written_after_all` line 1238
+`_written_after_all` line 1264
 
 ```sql
 SELECT schema FROM pg_identify_object(%s::regclass, %s, %s)
 ```
 
-`server_identity` line 1264
+`server_identity` line 1290
 
 ```sql
 SELECT current_database()
 ```
 
-`server_identity` line 1268
+`server_identity` line 1294
 
 ```sql
 SHOW server_version_num
 ```
 
-`server_identity` line 1271
+`server_identity` line 1297
 
 ```sql
 SELECT system_identifier::text FROM pg_control_system()
 ```
 
-`capture` line 1422
+`capture` line 1448
 
 ```sql
 SHOW search_path
 ```
 
-`capture` line 1426
+`capture` line 1452
 
 ```sql
 SELECT pg_catalog.set_config('search_path', 'pg_catalog', false)
 ```
 
-`capture` line 1432
+`capture` line 1458
 
 ```sql
 SELECT to_regclass(%s)::oid
 ```
 
-`capture` line 1488
+`capture` line 1514
 
 ```sql
 SELECT r.rngtypid FROM pg_range r JOIN pg_type t ON t.oid = r.rngtypid JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = ANY(%s)
 ```
 
-`capture` line 1504
+`capture` line 1530
 
 ```sql
 SELECT s.oid FROM pg_statistic_ext s JOIN pg_namespace n ON n.oid = s.stxnamespace WHERE s.oid = ANY(%s) AND n.nspname = ANY(%s)
 ```
 
-`capture` line 1531
+`capture` line 1557
 
 ```sql
 SET check_function_bodies = false;
 {_routine_defs(cur, cascaded_routines)}
 ```
 
-`capture` line 1544
+`capture` line 1570
 
 ```sql
 SELECT relkind FROM pg_class WHERE oid = to_regclass(%s)
 ```
 
-`capture` line 1549
+`capture` line 1575
 
 ```sql
 REFRESH MATERIALIZED VIEW {_ident(schema)}.{_ident(name)};
 ```
 
-`capture` line 1569
+`capture` line 1595
 
 ```sql
 SELECT pg_catalog.set_config('search_path', %s, false)
 ```
 
-`capture` line 1587
+`capture` line 1613
 
 ```sql
 SET check_function_bodies = false;
@@ -3337,37 +3387,31 @@ DROP TABLE _dbap_colvals
 
 ## query_advice.py
 
-**sql** - `candidates_for_scan` line 421
+**sql** - `candidates_for_scan` line 419
 
 ```sql
 CREATE INDEX CONCURRENTLY {_qi(name)} ON {_qi(scan['schema'])}.{_qi(scan['table'])} ({', '.join((_qi(c) for c in cols))}){f' WHERE {pred}' if pred else ''}
 ```
 
-**sql** - `_or_indexes` line 444
+**sql** - `_or_indexes` line 442
 
 ```sql
 CREATE INDEX CONCURRENTLY {_qi(name)} ON {_qi(scan['schema'])}.{_qi(scan['table'])} ({_qi(k)})
 ```
 
-**sql** - `_conditional_partials` line 483
+**sql** - `_conditional_partials` line 481
 
 ```sql
 CREATE INDEX CONCURRENTLY {_qi(name)} ON {_qi(scan['schema'])}.{_qi(scan['table'])} ({', '.join((_qi(k) for k in cols))}) WHERE {pred}
 ```
 
-`advise` line 597
-
-```sql
-EXPLAIN (FORMAT JSON, VERBOSE{gp}) {sql}
-```
-
-`_has_hypopg` line 677
+`_has_hypopg` line 672
 
 ```sql
 SELECT 1 FROM pg_extension WHERE extname = 'hypopg'
 ```
 
-`_partition_root` line 685
+`_partition_root` line 680
 
 ```sql
 WITH RECURSIVE up(oid) AS (
@@ -3381,43 +3425,37 @@ SELECT n.nspname, c.relname FROM up JOIN pg_class c ON c.oid = up.oid
  WHERE c.relkind = 'p' AND NOT c.relispartition
 ```
 
-`_hypo_cost` line 709
+`_hypo_cost` line 704
 
 ```sql
 CREATE INDEX CONCURRENTLY
 ```
 
-`_hypo_cost` line 709
+`_hypo_cost` line 704
 
 ```sql
 CREATE INDEX
 ```
 
-`_hypo_cost` line 710
+`_hypo_cost` line 705
 
 ```sql
 SELECT * FROM hypopg_create_index(%s)
 ```
 
-`_hypo_cost` line 711
-
-```sql
-EXPLAIN (FORMAT JSON{gp}) {sql}
-```
-
-`_hypo_cost` line 716
+`_hypo_cost` line 709
 
 ```sql
 ROLLBACK TO SAVEPOINT qa_hypo
 ```
 
-`_hypo_cost` line 719
+`_hypo_cost` line 712
 
 ```sql
 SELECT hypopg_reset()
 ```
 
-`_table_info` line 724
+`_table_info` line 717
 
 ```sql
 SELECT c.oid, greatest(c.reltuples, 0)::float8 AS reltuples
@@ -3425,14 +3463,14 @@ SELECT c.oid, greatest(c.reltuples, 0)::float8 AS reltuples
  WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`_table_info` line 733
+`_table_info` line 726
 
 ```sql
 SELECT attname, null_frac, n_distinct, most_common_vals::text AS mcv, most_common_freqs AS mcf
   FROM pg_stats WHERE schemaname = %s AND tablename = %s
 ```
 
-`_table_info` line 743
+`_table_info` line 736
 
 ```sql
 SELECT i.indisprimary AS pk, pg_get_expr(i.indpred, i.indrelid) AS predicate,
@@ -3443,26 +3481,26 @@ SELECT i.indisprimary AS pk, pg_get_expr(i.indpred, i.indrelid) AS predicate,
   FROM pg_index i WHERE i.indrelid = %s AND i.indisvalid
 ```
 
-`_table_info` line 758
+`_table_info` line 751
 
 ```sql
 SELECT a.attname, format_type(a.atttypid, a.atttypmod) AS t
   FROM pg_attribute a WHERE a.attrelid = %s AND a.attnum > 0 AND NOT a.attisdropped
 ```
 
-`advise_safely` line 825
+`advise_safely` line 816
 
 ```sql
 SELECT set_config('statement_timeout', %s, true)
 ```
 
-`advise_safely` line 827
+`advise_safely` line 818
 
 ```sql
 SELECT set_config('search_path', %s, true)
 ```
 
-`advise_safely` line 837
+`advise_safely` line 828
 
 ```sql
 SELECT pg_advisory_unlock_all()
@@ -5999,10 +6037,10 @@ SELECT queryid::text AS qid, sum(calls) AS calls, sum({total}) AS ms FROM {rel} 
 SELECT queryid::text AS qid, min(query) AS query FROM {rel} WHERE queryid::text = ANY(%s) GROUP BY queryid
 ```
 
-`_real_text` line 229
+`_real_text` line 231
 
 ```sql
-SELECT query, current_setting('track_activity_query_size')::int AS lim FROM pg_stat_activity WHERE query_id::text = %s AND state = 'active' AND pid <> pg_backend_pid() LIMIT 1
+SELECT query, (SELECT setting::int FROM pg_settings WHERE name = 'track_activity_query_size') AS lim FROM pg_stat_activity WHERE query_id::text = %s AND state = 'active' AND pid <> pg_backend_pid() LIMIT 1
 ```
 
 ## temp_live.py

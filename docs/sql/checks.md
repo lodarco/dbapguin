@@ -1,6 +1,6 @@
 # Checks
 
-[All parts](README.md) · 418 statements
+[All parts](README.md) · 417 statements
 
 ## checks/actual_plans.py
 
@@ -1717,13 +1717,13 @@ VACUUM uses {limit}, not {n}: at most {label} of autovacuum_freeze_max_age ({fma
 VACUUM uses {floor}, not {n}: at least 105% of autovacuum_freeze_max_age ({fmax}).
 ```
 
-`_load_ext_gucs` line 678
+`_load_ext_gucs` line 684
 
 ```sql
 SELECT '[1]'::{_qi(vec['schema'])}.vector IS NOT NULL
 ```
 
-`_load_ext_gucs` line 680
+`_load_ext_gucs` line 686
 
 ```sql
 SELECT ic.relname AS name, pg_relation_size(ic.oid) AS bytes
@@ -1732,13 +1732,13 @@ SELECT ic.relname AS name, pg_relation_size(ic.oid) AS bytes
  ORDER BY 2 DESC LIMIT 1
 ```
 
-`_load_ext_gucs` line 697
+`_load_ext_gucs` line 703
 
 ```sql
 SELECT {_qi(trgm['schema'])}.show_limit()
 ```
 
-`run_key_settings_check` line 765
+`run_key_settings_check` line 771
 
 ```sql
 SELECT name, setting, unit, category, short_desc,
@@ -1750,13 +1750,13 @@ WHERE name = ANY(%s)
 ORDER BY category, name
 ```
 
-`run_key_settings_check` line 787
+`run_key_settings_check` line 793
 
 ```sql
 SELECT current_setting('is_superuser') AS issu
 ```
 
-`run_key_settings_check` line 809
+`run_key_settings_check` line 815
 
 ```sql
 SELECT setting FROM pg_settings WHERE name = %s
@@ -2788,19 +2788,19 @@ SELECT px.gid,
 
 ## checks/query_history.py
 
-`run_query_history_check` line 111
+`run_query_history_check` line 112
 
 ```sql
 SELECT count(*) AS n FROM {_pss}
 ```
 
-`run_query_history_check` line 132
+`run_query_history_check` line 133
 
 ```sql
 SELECT stats_reset FROM pg_stat_database WHERE datname = current_database()
 ```
 
-`run_query_history_check` line 190
+`run_query_history_check` line 191
 
 ```sql
 SELECT s.queryid::text AS query_id,
@@ -2819,16 +2819,10 @@ SELECT s.queryid::text AS query_id,
  LIMIT %s
 ```
 
-`run_query_history_check` line 274
+`run_query_history_check` line 273
 
 ```sql
 SHOW server_version_num
-```
-
-`run_query_history_check` line 302
-
-```sql
-EXPLAIN ({opts}) {q}
 ```
 
 ## checks/queues.py

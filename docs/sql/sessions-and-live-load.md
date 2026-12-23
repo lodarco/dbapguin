@@ -151,25 +151,25 @@ SELECT calls, round(%(total)s::numeric, 1) AS total_ms,
   FROM
 ```
 
-`api_sessions_detail` line 405
+`_session_plan` line 421
 
 ```sql
-EXPLAIN (FORMAT TEXT, VERBOSE, COSTS) {q}
+SELECT setting::int AS lim, current_database() AS db FROM pg_settings WHERE name = 'track_activity_query_size'
 ```
 
-`_current_db_name` line 421
+`_current_db_name` line 452
 
 ```sql
 SELECT current_database() AS d
 ```
 
-`_oldest_relation` line 471
+`_oldest_relation` line 502
 
 ```sql
 SELECT n.nspname AS schema, c.relname AS name,        GREATEST(age(c.relfrozenxid),                 COALESCE(age(t.relfrozenxid), 0)) AS age,        c.relisshared AS shared,        {can_vac} AS can_vacuum   FROM pg_class c   JOIN pg_namespace n ON n.oid = c.relnamespace   LEFT JOIN pg_class t ON t.oid = c.reltoastrelid  WHERE c.relkind IN ('r','m')    AND c.relfrozenxid <> '0'::xid {'   AND GREATEST(age(c.relfrozenxid),                  COALESCE(age(t.relfrozenxid), 0)) >= %d ' % int(min_age) if min_age else ''}{' ORDER BY GREATEST(age(c.relfrozenxid),                    COALESCE(age(t.relfrozenxid), 0)) DESC,           n.nspname, c.relname  LIMIT %d' % int(limit)}
 ```
 
-`_cluster_alarm_facts` line 546
+`_cluster_alarm_facts` line 577
 
 ```sql
 SELECT (SELECT count(*) FROM pg_stat_activity {client_only})    AS used,
@@ -177,7 +177,7 @@ SELECT (SELECT count(*) FROM pg_stat_activity {client_only})    AS used,
        current_setting('superuser_reserved_connections')::int{role_res} AS reserved
 ```
 
-`_cluster_alarm_facts` line 566
+`_cluster_alarm_facts` line 597
 
 ```sql
 SELECT count(*)                                              AS blocked,
@@ -186,7 +186,7 @@ SELECT count(*)                                              AS blocked,
  WHERE cardinality(pg_blocking_pids(a.pid)) > 0
 ```
 
-`_cluster_alarm_facts` line 592
+`_cluster_alarm_facts` line 623
 
 ```sql
 SELECT r.pid, r.usename, a.datname,
@@ -199,7 +199,7 @@ SELECT r.pid, r.usename, a.datname,
   {slot_join}
 ```
 
-`_cluster_alarm_facts` line 617
+`_cluster_alarm_facts` line 648
 
 ```sql
 SELECT slot_name, slot_type, active,
@@ -208,7 +208,7 @@ SELECT slot_name, slot_type, active,
   FROM pg_replication_slots
 ```
 
-`_cluster_alarm_facts` line 640
+`_cluster_alarm_facts` line 671
 
 ```sql
 SELECT datname                                       AS oldest_db,
@@ -221,20 +221,20 @@ SELECT datname                                       AS oldest_db,
  LIMIT 1
 ```
 
-`_cluster_alarm_facts._caps` line 850
+`_cluster_alarm_facts._caps` line 881
 
 ```sql
 SELECT name, setting FROM pg_settings
  WHERE name IN ('archive_mode', 'max_prepared_transactions')
 ```
 
-`_cluster_alarm_facts._has_tsdb` line 874
+`_cluster_alarm_facts._has_tsdb` line 905
 
 ```sql
 SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'
 ```
 
-`_cluster_alarm_facts` line 893
+`_cluster_alarm_facts` line 924
 
 ```sql
 SELECT max(mxid_age(datminmxid))::bigint                          AS age,
@@ -242,7 +242,7 @@ SELECT max(mxid_age(datminmxid))::bigint                          AS age,
   FROM pg_database
 ```
 
-`_cluster_alarm_facts` line 940
+`_cluster_alarm_facts` line 971
 
 ```sql
 SELECT count(*) AS n,
@@ -256,7 +256,7 @@ SELECT count(*) AS n,
    {backend_filter}
 ```
 
-`_cluster_alarm_facts` line 958
+`_cluster_alarm_facts` line 989
 
 ```sql
 SELECT pid, usename, application_name,
@@ -268,7 +268,7 @@ SELECT pid, usename, application_name,
  ORDER BY xact_start LIMIT 1
 ```
 
-`_cluster_alarm_facts` line 977
+`_cluster_alarm_facts` line 1008
 
 ```sql
 SELECT count(*) AS n,
@@ -276,7 +276,7 @@ SELECT count(*) AS n,
   FROM pg_prepared_xacts
 ```
 
-`_cluster_alarm_facts` line 986
+`_cluster_alarm_facts` line 1017
 
 ```sql
 SELECT gid, owner, database,
@@ -284,7 +284,7 @@ SELECT gid, owner, database,
   FROM pg_prepared_xacts ORDER BY prepared LIMIT 10
 ```
 
-`_cluster_alarm_facts._lim` line 1009
+`_cluster_alarm_facts._lim` line 1040
 
 ```sql
 SELECT name, setting::int AS v
@@ -293,7 +293,7 @@ SELECT name, setting::int AS v
                 'autovacuum_max_workers')
 ```
 
-`_cluster_alarm_facts` line 1022
+`_cluster_alarm_facts` line 1053
 
 ```sql
 SELECT
@@ -313,7 +313,7 @@ SELECT
   FROM pg_stat_activity
 ```
 
-`_cluster_alarm_facts` line 1044
+`_cluster_alarm_facts` line 1075
 
 ```sql
 SELECT count(*) AS av_used
@@ -321,13 +321,13 @@ SELECT count(*) AS av_used
  WHERE query LIKE 'autovacuum: %'
 ```
 
-`_cluster_alarm_facts._nmax` line 1083
+`_cluster_alarm_facts._nmax` line 1114
 
 ```sql
 SELECT current_setting('max_notify_queue_pages', true) AS p, current_setting('block_size')::int AS b
 ```
 
-`_cluster_alarm_facts` line 1088
+`_cluster_alarm_facts` line 1119
 
 ```sql
 SELECT pg_notification_queue_usage() AS usage,
@@ -335,7 +335,7 @@ SELECT pg_notification_queue_usage() AS usage,
          WHERE query ~* '^[[:space:]]*listen[[:space:]]') AS listeners
 ```
 
-`api_sessions_load._feats` line 1165
+`api_sessions_load._feats` line 1196
 
 ```sql
 SELECT
@@ -356,37 +356,37 @@ SELECT
           WHERE table_name='pg_stat_progress_vacuum' AND column_name='mode') AS has_p_vac_mode
 ```
 
-`api_sessions_load` line 1201
+`api_sessions_load` line 1232
 
 ```sql
 SELECT pg_is_in_recovery() AS in_recovery
 ```
 
-`api_sessions_load._pss_loaded` line 1305
+`api_sessions_load._pss_loaded` line 1336
 
 ```sql
 SELECT 1 FROM {_pss_rel} LIMIT 1
 ```
 
-**sql** - `api_sessions_load` line 1416
+**sql** - `api_sessions_load` line 1447
 
 ```sql
 SELECT {', '.join(select_lines)} FROM pg_stat_activity a {' '.join(joins)} WHERE a.pid <> pg_backend_pid()    AND (a.state IS NOT NULL AND a.state <> 'idle')  ORDER BY elapsed_s DESC NULLS LAST, a.pid
 ```
 
-`api_sessions_load` line 1444
+`api_sessions_load` line 1475
 
 ```sql
 SELECT count(*) AS n FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND query = '<insufficient privilege>'
 ```
 
-`api_sessions_blocking` line 1516
+`api_sessions_blocking` line 1547
 
 ```sql
 SELECT EXISTS (SELECT 1 FROM pg_proc WHERE proname='pg_blocking_pids') AS ok
 ```
 
-`api_sessions_blocking` line 1525
+`api_sessions_blocking` line 1556
 
 ```sql
 SELECT a.pid AS waiter, b.blocker::int AS blocker
@@ -395,7 +395,7 @@ CROSS JOIN LATERAL unnest(pg_blocking_pids(a.pid)) AS b(blocker)
 WHERE a.pid <> pg_backend_pid() AND b.blocker <> 0
 ```
 
-`api_sessions_blocking` line 1539
+`api_sessions_blocking` line 1570
 
 ```sql
 SELECT DISTINCT w.pid AS waiter, h.pid AS blocker
@@ -417,7 +417,7 @@ SELECT DISTINCT w.pid AS waiter, h.pid AS blocker
    AND w.pid <> pg_backend_pid()
 ```
 
-`api_sessions_blocking` line 1568
+`api_sessions_blocking` line 1599
 
 ```sql
 SELECT DISTINCT w.pid AS waiter, px.gid,
@@ -433,7 +433,7 @@ SELECT DISTINCT w.pid AS waiter, px.gid,
    AND w.pid IS NOT NULL AND w.pid <> pg_backend_pid()
 ```
 
-`api_sessions_blocking` line 1624
+`api_sessions_blocking` line 1655
 
 ```sql
 SELECT pid,
@@ -446,7 +446,7 @@ SELECT pid,
        state,
 ```
 
-`api_sessions_blocking` line 1662
+`api_sessions_blocking` line 1693
 
 ```sql
 WITH ungranted AS (
@@ -487,25 +487,25 @@ LEFT JOIN LATERAL (
 ) g ON u.relation IS NULL
 ```
 
-`api_sessions_kill_many` line 1801
+`api_sessions_kill_many` line 1832
 
 ```sql
 SELECT {fn}({int(x)})
 ```
 
-`api_sessions_kill_many` line 1808
+`api_sessions_kill_many` line 1839
 
 ```sql
 SELECT {fn}(%s)
 ```
 
-`api_sessions_kill` line 1838
+`api_sessions_kill` line 1869
 
 ```sql
 SELECT {fn}({int(pid)})
 ```
 
-`api_sessions_kill` line 1842
+`api_sessions_kill` line 1873
 
 ```sql
 SELECT {fn}(%s)

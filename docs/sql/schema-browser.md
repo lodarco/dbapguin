@@ -1,6 +1,6 @@
 # Schema browser
 
-[All parts](README.md) · 360 statements
+[All parts](README.md) · 362 statements
 
 ## api/schema/acl.py
 
@@ -121,84 +121,110 @@ COMMENT ON SCHEMA {n} IS NULL
 COMMENT ON SCHEMA {n} IS {c}
 ```
 
-`api_schema_privileges` line 401
+`api_schema_privileges` line 410
 
 ```sql
-SELECT rolname,
-       has_schema_privilege(rolname, %s, 'USAGE')  AS u,
-       has_schema_privilege(rolname, %s, 'CREATE') AS c
-FROM pg_roles
-ORDER BY rolname
+SELECT r.rolname::text, r.rolsuper, r.oid = n.nspowner,
+       has_schema_privilege(r.oid, n.oid, 'USAGE'),
+       has_schema_privilege(r.oid, n.oid, 'CREATE'),
+       ARRAY(SELECT g.rolname::text FROM pg_roles g
+              WHERE g.rolname = ANY(%s) AND g.oid <> r.oid AND NOT r.rolsuper
+                AND pg_has_role(r.oid, g.oid, 'USAGE') ORDER BY 1)
+  FROM pg_roles r, pg_namespace n
+ WHERE n.nspname = %s
+ ORDER BY r.rolname
 ```
 
-`api_schema_privileges_set` line 449
+`_schema_acl` line 454
 
 ```sql
-SELECT has_schema_privilege(%s, %s, 'USAGE')  AS u, has_schema_privilege(%s, %s, 'CREATE') AS c
+SELECT CASE WHEN a.grantee <> 0 THEN pg_get_userbyid(a.grantee)::text END,
+       a.privilege_type::text, pg_get_userbyid(a.grantor)::text
+  FROM pg_namespace n, aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) a
+ WHERE n.nspname = %s
 ```
 
-`api_schema_privileges_set` line 457
-
-```sql
-GRANT USAGE ON SCHEMA {s} TO {r}
-```
-
-`api_schema_privileges_set` line 459
-
-```sql
-REVOKE USAGE ON SCHEMA {s} FROM {r}
-```
-
-`api_schema_privileges_set` line 461
-
-```sql
-GRANT CREATE ON SCHEMA {s} TO {r}
-```
-
-`api_schema_privileges_set` line 463
-
-```sql
-REVOKE CREATE ON SCHEMA {s} FROM {r}
-```
-
-**stmt** - `api_schema_bulk_privileges` line 534
+**stmt** - `api_schema_bulk_privileges` line 579
 
 ```sql
 GRANT {priv_list} ON ALL {tspec['sql']} IN SCHEMA {sch_q} TO {role_q}{' WITH GRANT OPTION' if wgo else ''}
 ```
 
-**stmt** - `api_schema_bulk_privileges` line 538
+**stmt** - `api_schema_bulk_privileges` line 583
 
 ```sql
 REVOKE {'GRANT OPTION FOR ' if wgo else ''}{priv_list} ON ALL {tspec['sql']} IN SCHEMA {sch_q} FROM {role_q}
 ```
 
-**stmt** - `api_schema_bulk_privileges` line 544
+**head** - `api_schema_bulk_privileges` line 598
 
 ```sql
-ALTER DEFAULT PRIVILEGES IN SCHEMA {sch_q} GRANT {priv_list} ON {tspec['sql']} TO {role_q}{' WITH GRANT OPTION' if wgo else ''}
+ALTER DEFAULT PRIVILEGES FOR ROLE {_ident_str(creator)} IN SCHEMA {sch_q}
 ```
 
-**stmt** - `api_schema_bulk_privileges` line 548
+`api_schema_bulk_privileges` line 600
 
 ```sql
-ALTER DEFAULT PRIVILEGES IN SCHEMA {sch_q} REVOKE {'GRANT OPTION FOR ' if wgo else ''}{priv_list} ON {tspec['sql']} FROM {role_q}
+GRANT {priv_list} ON {tspec['sql']} TO {role_q}
 ```
 
-`api_schema_default_privileges` line 586
+`_future_creators` line 632
+
+```sql
+SELECT DISTINCT r.rolname::text, {can}
+  FROM pg_default_acl d JOIN pg_namespace n ON n.oid = d.defaclnamespace
+  JOIN pg_roles r ON r.oid = d.defaclrole, aclexplode(d.defaclacl) a
+ WHERE n.nspname = %s AND d.defaclobjtype = %s
+   AND CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee)::text END = %s
+ ORDER BY 1
+```
+
+**tables** - `_future_creators` line 640
+
+```sql
+SELECT relowner FROM pg_class WHERE relnamespace = n.oid AND relkind IN ('r','p','v','m','f')
+```
+
+**sequences** - `_future_creators` line 641
+
+```sql
+SELECT relowner FROM pg_class WHERE relnamespace = n.oid AND relkind = 'S'
+```
+
+`_future_creators` line 642
+
+```sql
+SELECT proowner FROM pg_proc WHERE pronamespace = n.oid
+```
+
+`_future_creators` line 643
+
+```sql
+SELECT DISTINCT r.rolname::text, {can}
+  FROM pg_namespace n, pg_database d, pg_roles r
+ WHERE n.nspname = %s AND d.datname = current_database()
+   AND (r.oid = CASE WHEN pg_get_userbyid(n.nspowner) = 'pg_database_owner'
+                     THEN d.datdba ELSE n.nspowner END
+        OR r.oid IN ({objects}))
+ ORDER BY 1
+```
+
+`api_schema_default_privileges` line 673
 
 ```sql
 SELECT pg_get_userbyid(dacl.defaclrole) AS granter,
        dacl.defaclobjtype             AS target_kind,
        dacl.defaclacl::text[]         AS acl_text,
-       dacl.defaclacl                 AS acl_raw
+       dacl.defaclacl                 AS acl_raw,
+       dacl.defaclnamespace = 0       AS whole_db
   FROM pg_default_acl dacl
-  JOIN pg_namespace n ON n.oid = dacl.defaclnamespace
- WHERE n.nspname = %s
- ORDER BY granter, target_kind
+  LEFT JOIN pg_namespace n ON n.oid = dacl.defaclnamespace
+ -- an entry without a schema holds in every one, so in this too
+ WHERE n.nspname = %s OR dacl.defaclnamespace = 0
+ ORDER BY whole_db, granter, target_kind
 ```
 
-`api_schema_default_privileges` line 603
+`api_schema_default_privileges` line 692
 
 ```sql
 SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC'
@@ -210,13 +236,19 @@ SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC'
  ORDER BY grantee, privilege
 ```
 
-**head** - `api_schema_default_privileges_set` line 670
+**head** - `api_schema_default_privileges_set` line 761
 
 ```sql
-ALTER DEFAULT PRIVILEGES {granter_clause}IN SCHEMA {_ident_str(schema)}
+ALTER DEFAULT PRIVILEGES {granter_clause}{'' if target == 'schemas' else 'IN SCHEMA ' + _ident_str(schema) + ' '}
 ```
 
-`_seq_relink` line 752
+`_default_acls` line 795
+
+```sql
+SELECT defaclrole::text, defaclnamespace::text, defaclobjtype::text, defaclacl::text FROM pg_default_acl ORDER BY 1, 2, 3
+```
+
+`_seq_relink` line 858
 
 ```sql
 ALTER SEQUENCE {q} OWNED BY NONE;
@@ -224,19 +256,19 @@ ALTER SEQUENCE {q} OWNER TO {_ident_str(new_owner)};
 ALTER SEQUENCE {q} OWNED BY {col};
 ```
 
-`_schema_owner_plan` line 830
+`_schema_owner_plan` line 936
 
 ```sql
 ALTER TABLE {tq} OWNER TO {_ident_str(o.owner)};
 ```
 
-`_schema_owner_plan` line 831
+`_schema_owner_plan` line 937
 
 ```sql
 ALTER TABLE {tq} OWNER TO {_ident_str(new_owner)};
 ```
 
-`api_schema_post_import_check` line 1082
+`api_schema_post_import_check` line 1188
 
 ```sql
 SELECT n.nspname, c.relname, con.conname, con.contype::text
@@ -247,13 +279,13 @@ SELECT n.nspname, c.relname, con.conname, con.contype::text
  ORDER BY 1, 2, 3
 ```
 
-**fix** - `api_schema_post_import_check` line 1095
+**fix** - `api_schema_post_import_check` line 1201
 
 ```sql
 ALTER TABLE {_qq(ns, rel)} VALIDATE CONSTRAINT {_qi(con)};
 ```
 
-`api_schema_post_import_check` line 1097
+`api_schema_post_import_check` line 1203
 
 ```sql
 SELECT n.nspname, c.relname, ic.relname
@@ -265,13 +297,13 @@ SELECT n.nspname, c.relname, ic.relname
  ORDER BY 1, 2, 3
 ```
 
-**fix** - `api_schema_post_import_check` line 1111
+**fix** - `api_schema_post_import_check` line 1217
 
 ```sql
 REINDEX INDEX {_reindex_conc}{_qq(ns, idx)};  -- or DROP INDEX {_qq(ns, idx)};
 ```
 
-`api_schema_post_import_check` line 1113
+`api_schema_post_import_check` line 1219
 
 ```sql
 SELECT n.nspname, c.relname, t.tgname
@@ -282,13 +314,13 @@ SELECT n.nspname, c.relname, t.tgname
  ORDER BY 1, 2, 3
 ```
 
-**fix** - `api_schema_post_import_check` line 1126
+**fix** - `api_schema_post_import_check` line 1232
 
 ```sql
 ALTER TABLE {_qq(ns, rel)} ENABLE TRIGGER {_qi(tg)};
 ```
 
-`api_schema_post_import_check` line 1132
+`api_schema_post_import_check` line 1238
 
 ```sql
 SELECT c.relname, con.conname, fn.nspname, fc.relname
@@ -1198,9 +1230,14 @@ SELECT pg_get_statisticsobjdef(st.oid) AS def
 SELECT pg_catalog.format_type(t.typbasetype, t.typtypmod) AS basetype,
        t.typnotnull, t.typdefault,
        co.collname, cn.nspname AS collschema,
+       -- From PostgreSQL 17 a domain's NOT NULL is a row here too (contype 'n').
+       -- It is said once, as NOT NULL below; said twice the server refuses the
+       -- statement ("redundant NOT NULL constraint definition").
        (SELECT array_agg(conname || ' ' || pg_get_constraintdef(oid)
                          ORDER BY conname)
-          FROM pg_constraint WHERE contypid = t.oid) AS checks
+          FROM pg_constraint WHERE contypid = t.oid AND contype <> 'n') AS checks,
+       (SELECT conname FROM pg_constraint
+         WHERE contypid = t.oid AND contype = 'n' LIMIT 1) AS not_null_name
   FROM pg_type t
   JOIN pg_namespace n ON n.oid = t.typnamespace
   LEFT JOIN pg_collation co ON co.oid = t.typcollation
@@ -1208,19 +1245,19 @@ SELECT pg_catalog.format_type(t.typbasetype, t.typtypmod) AS basetype,
  WHERE t.typtype = 'd' AND n.nspname = %s AND t.typname = %s
 ```
 
-**sql_txt** - `api_schema_ddl` line 392
+**sql_txt** - `api_schema_ddl` line 397
 
 ```sql
 CREATE DOMAIN {qname} AS {r['basetype']}
 ```
 
-`api_schema_ddl` line 409
+`api_schema_ddl` line 421
 
 ```sql
 SELECT pg_get_functiondef(%s::oid) AS def
 ```
 
-`api_schema_ddl` line 414
+`api_schema_ddl` line 426
 
 ```sql
 SELECT p.proname,
@@ -1235,7 +1272,7 @@ SELECT p.proname,
  WHERE n.nspname = %s AND p.proname = %s
 ```
 
-`api_schema_ddl` line 433
+`api_schema_ddl` line 445
 
 ```sql
 CREATE AGGREGATE {qname}({r['args']}) (
@@ -1243,7 +1280,7 @@ CREATE AGGREGATE {qname}({r['args']}) (
 );
 ```
 
-`api_schema_ddl` line 436
+`api_schema_ddl` line 448
 
 ```sql
 SELECT collprovider, collcollate, collctype, collisdeterministic
@@ -1251,13 +1288,13 @@ SELECT collprovider, collcollate, collctype, collisdeterministic
  WHERE n.nspname = %s AND c.collname = %s
 ```
 
-`api_schema_ddl` line 451
+`api_schema_ddl` line 463
 
 ```sql
 CREATE COLLATION {qname} ({', '.join(opts)});
 ```
 
-`api_schema_ddl` line 456
+`api_schema_ddl` line 468
 
 ```sql
 SELECT tablename, policyname, permissive, roles, cmd, qual, with_check
@@ -1266,32 +1303,32 @@ SELECT tablename, policyname, permissive, roles, cmd, qual, with_check
    AND (%s = '' OR tablename = %s)
 ```
 
-**sql_txt** - `api_schema_ddl` line 464
+**sql_txt** - `api_schema_ddl` line 476
 
 ```sql
 CREATE POLICY "{r['policyname']}" ON {schema and chr(34) + schema + chr(34) + '.'}"{r['tablename']}"
 ```
 
-`api_schema_ddl` line 476
+`api_schema_ddl` line 488
 
 ```sql
 WITH CHECK ({r['with_check']})
 ```
 
-`api_schema_ddl` line 479
+`api_schema_ddl` line 491
 
 ```sql
 SELECT evtname, evtevent, evtfoid::regproc::text AS fn, evtenabled, evttags
   FROM pg_event_trigger WHERE evtname = %s
 ```
 
-**sql_txt** - `api_schema_ddl` line 485
+**sql_txt** - `api_schema_ddl` line 497
 
 ```sql
 CREATE EVENT TRIGGER "{r['evtname']}" ON {r['evtevent']}
 ```
 
-`api_schema_ddl` line 492
+`api_schema_ddl` line 504
 
 ```sql
 SELECT lanname, lanpltrusted,
@@ -1300,7 +1337,7 @@ SELECT lanname, lanpltrusted,
   FROM pg_language WHERE lanname = %s
 ```
 
-`api_schema_ddl` line 511
+`api_schema_ddl` line 523
 
 ```sql
 SELECT pg_catalog.format_type(castsource, NULL) AS src,
@@ -1309,13 +1346,13 @@ SELECT pg_catalog.format_type(castsource, NULL) AS src,
   FROM pg_cast WHERE oid = %s::oid
 ```
 
-`api_schema_ddl` line 521
+`api_schema_ddl` line 533
 
 ```sql
 CREATE CAST ({r['src']} AS {r['tgt']}) {how}{ctx};
 ```
 
-`api_schema_ddl` line 523
+`api_schema_ddl` line 535
 
 ```sql
 SELECT conname, condefault,
@@ -1326,13 +1363,13 @@ SELECT conname, condefault,
  WHERE n.nspname = %s AND c.conname = %s
 ```
 
-`api_schema_ddl` line 533
+`api_schema_ddl` line 545
 
 ```sql
 CREATE {'DEFAULT ' if r['condefault'] else ''}CONVERSION {qname} FOR '{r['src']}' TO '{r['tgt']}' FROM {r['fn']};
 ```
 
-`api_schema_ddl` line 537
+`api_schema_ddl` line 549
 
 ```sql
 SELECT oprname, oprcode::regproc::text AS fn,
@@ -1344,7 +1381,7 @@ SELECT oprname, oprcode::regproc::text AS fn,
  WHERE n.nspname = %s AND o.oprname = %s
 ```
 
-`api_schema_ddl` line 553
+`api_schema_ddl` line 565
 
 ```sql
 CREATE OPERATOR "{schema}".{r['oprname']} (
@@ -1352,7 +1389,7 @@ CREATE OPERATOR "{schema}".{r['oprname']} (
 );
 ```
 
-`api_schema_ddl` line 556
+`api_schema_ddl` line 568
 
 ```sql
 SELECT t.typname,
@@ -1367,7 +1404,7 @@ SELECT t.typname,
  WHERE n.nspname = %s AND t.typname = %s
 ```
 
-`api_schema_ddl` line 574
+`api_schema_ddl` line 586
 
 ```sql
 CREATE TYPE {qname} AS RANGE (
@@ -1375,7 +1412,7 @@ CREATE TYPE {qname} AS RANGE (
 );
 ```
 
-`api_schema_ddl` line 577
+`api_schema_ddl` line 589
 
 ```sql
 SELECT fdwname, NULLIF(fdwhandler,0)::regproc::text AS handler,
@@ -1383,7 +1420,7 @@ SELECT fdwname, NULLIF(fdwhandler,0)::regproc::text AS handler,
   FROM pg_foreign_data_wrapper WHERE fdwname = %s
 ```
 
-`api_schema_ddl` line 593
+`api_schema_ddl` line 605
 
 ```sql
 SELECT s.srvname, s.srvtype, s.srvversion, s.srvoptions, w.fdwname
@@ -1392,40 +1429,40 @@ SELECT s.srvname, s.srvtype, s.srvversion, s.srvoptions, w.fdwname
  WHERE s.srvname = %s
 ```
 
-`api_schema_ddl` line 611
+`api_schema_ddl` line 623
 
 ```sql
 SELECT pubname, puballtables, pubinsert, pubupdate, pubdelete, pubtruncate
   FROM pg_publication WHERE pubname = %s
 ```
 
-`api_schema_ddl` line 620
+`api_schema_ddl` line 632
 
 ```sql
 SELECT schemaname, tablename FROM pg_publication_tables
  WHERE pubname = %s ORDER BY schemaname, tablename
 ```
 
-**with_txt** - `api_schema_ddl` line 630
+**with_txt** - `api_schema_ddl` line 642
 
 ```sql
 WITH (publish = '{', '.join(ops)}')
 ```
 
-`api_schema_ddl` line 631
+`api_schema_ddl` line 643
 
 ```sql
 CREATE PUBLICATION "{r['pubname']}"{target}{with_txt};
 ```
 
-`api_schema_ddl` line 633
+`api_schema_ddl` line 645
 
 ```sql
 SELECT subname, subpublications, subenabled, subslotname
   FROM pg_subscription WHERE subname = %s
 ```
 
-`api_schema_ddl` line 643
+`api_schema_ddl` line 655
 
 ```sql
 CREATE SUBSCRIPTION "{r['subname']}"
@@ -1434,7 +1471,7 @@ CREATE SUBSCRIPTION "{r['subname']}"
     WITH (slot_name = '{(r['subslotname'] or '').replace(chr(39), chr(39) * 2)}', enabled = {'true' if r['subenabled'] else 'false'});
 ```
 
-`api_schema_ddl` line 660
+`api_schema_ddl` line 672
 
 ```sql
 SELECT n.nspname, o.opcname, am.amname, o.opcdefault,
@@ -1450,7 +1487,7 @@ SELECT n.nspname, o.opcname, am.amname, o.opcdefault,
  WHERE o.oid = %s::oid
 ```
 
-`api_schema_ddl` line 675
+`api_schema_ddl` line 687
 
 ```sql
 SELECT amop.amopstrategy, op.oprname,
@@ -1464,7 +1501,7 @@ SELECT amop.amopstrategy, op.oprname,
  ORDER BY amop.amopstrategy
 ```
 
-`api_schema_ddl` line 688
+`api_schema_ddl` line 700
 
 ```sql
 SELECT amproc.amprocnum, amproc.amproc::regprocedure AS fn,
@@ -1477,7 +1514,7 @@ SELECT amproc.amprocnum, amproc.amproc::regprocedure AS fn,
  ORDER BY amproc.amprocnum
 ```
 
-`api_schema_ddl` line 711
+`api_schema_ddl` line 723
 
 ```sql
 CREATE OPERATOR CLASS {_qi(r['nspname'])}.{_qi(r['opcname'])}{default_clause}
@@ -1485,7 +1522,7 @@ CREATE OPERATOR CLASS {_qi(r['nspname'])}.{_qi(r['opcname'])}{default_clause}
     {',\n    '.join(members)};
 ```
 
-`api_schema_ddl` line 718
+`api_schema_ddl` line 730
 
 ```sql
 SELECT n.nspname, opf.opfname, am.amname
@@ -1495,13 +1532,13 @@ SELECT n.nspname, opf.opfname, am.amname
  WHERE opf.oid = %s::oid
 ```
 
-`api_schema_ddl` line 728
+`api_schema_ddl` line 740
 
 ```sql
 CREATE OPERATOR FAMILY {qname_f} USING {r['amname']};
 ```
 
-`api_schema_ddl` line 739
+`api_schema_ddl` line 751
 
 ```sql
 SELECT amop.amopstrategy, op.oprname,
@@ -1516,7 +1553,7 @@ SELECT amop.amopstrategy, op.oprname,
  ORDER BY amop.amoplefttype, amop.amoprighttype, amop.amopstrategy
 ```
 
-`api_schema_ddl` line 753
+`api_schema_ddl` line 765
 
 ```sql
 SELECT amproc.amprocnum, amproc.amproc::regprocedure AS fn,
@@ -1531,14 +1568,14 @@ SELECT amproc.amprocnum, amproc.amproc::regprocedure AS fn,
  ORDER BY amproc.amproclefttype, amproc.amprocrighttype, amproc.amprocnum
 ```
 
-`api_schema_ddl` line 768
+`api_schema_ddl` line 780
 
 ```sql
 ALTER OPERATOR FAMILY {qname_f} USING {r['amname']} ADD
     {',\n    '.join(add_members)};
 ```
 
-`api_schema_ddl` line 775
+`api_schema_ddl` line 787
 
 ```sql
 SELECT n.nspname, c.cfgname, pn.nspname AS parser_schema, p.prsname AS parser_name
@@ -1549,13 +1586,13 @@ SELECT n.nspname, c.cfgname, pn.nspname AS parser_schema, p.prsname AS parser_na
  WHERE c.oid = %s::oid
 ```
 
-`api_schema_ddl` line 786
+`api_schema_ddl` line 798
 
 ```sql
 CREATE TEXT SEARCH CONFIGURATION {qname_c} (PARSER = {_qi(r['parser_schema'])}.{_qi(r['parser_name'])});
 ```
 
-`api_schema_ddl` line 791
+`api_schema_ddl` line 803
 
 ```sql
 SELECT tt.alias,
@@ -1569,13 +1606,13 @@ SELECT tt.alias,
  ORDER BY tt.tokid
 ```
 
-`api_schema_ddl` line 804
+`api_schema_ddl` line 816
 
 ```sql
 ALTER TEXT SEARCH CONFIGURATION {qname_c} ADD MAPPING FOR {m['alias']} WITH {dicts};
 ```
 
-`api_schema_ddl` line 811
+`api_schema_ddl` line 823
 
 ```sql
 SELECT n.nspname, d.dictname, tn.nspname AS tmpl_schema, t.tmplname AS tmpl_name,
@@ -1587,13 +1624,13 @@ SELECT n.nspname, d.dictname, tn.nspname AS tmpl_schema, t.tmplname AS tmpl_name
  WHERE d.oid = %s::oid
 ```
 
-`api_schema_ddl` line 827
+`api_schema_ddl` line 839
 
 ```sql
 CREATE TEXT SEARCH DICTIONARY {_qi(r['nspname'])}.{_qi(r['dictname'])} (TEMPLATE = {_qi(r['tmpl_schema'])}.{_qi(r['tmpl_name'])}{opts});
 ```
 
-`api_schema_ddl` line 833
+`api_schema_ddl` line 845
 
 ```sql
 SELECT n.nspname, p.prsname,
@@ -1606,7 +1643,7 @@ SELECT n.nspname, p.prsname,
  WHERE p.oid = %s::oid
 ```
 
-`api_schema_ddl` line 861
+`api_schema_ddl` line 873
 
 ```sql
 CREATE TEXT SEARCH PARSER {_qi(r['nspname'])}.{_qi(r['prsname'])} (
@@ -1614,7 +1651,7 @@ CREATE TEXT SEARCH PARSER {_qi(r['nspname'])}.{_qi(r['prsname'])} (
 );
 ```
 
-`api_schema_ddl` line 867
+`api_schema_ddl` line 879
 
 ```sql
 SELECT n.nspname, t.tmplname,
@@ -1624,7 +1661,7 @@ SELECT n.nspname, t.tmplname,
  WHERE t.oid = %s::oid
 ```
 
-`api_schema_ddl` line 882
+`api_schema_ddl` line 894
 
 ```sql
 CREATE TEXT SEARCH TEMPLATE {_qi(r['nspname'])}.{_qi(r['tmplname'])} (
@@ -1632,7 +1669,7 @@ CREATE TEXT SEARCH TEMPLATE {_qi(r['nspname'])}.{_qi(r['tmplname'])} (
 );
 ```
 
-`api_schema_ddl` line 898
+`api_schema_ddl` line 910
 
 ```sql
 SELECT m.umuser, pg_catalog.pg_get_userbyid(m.umuser) AS user_name,
@@ -1648,13 +1685,13 @@ SELECT m.umuser, pg_catalog.pg_get_userbyid(m.umuser) AS user_name,
  WHERE m.umid = %s::oid
 ```
 
-`api_schema_ddl` line 935
+`api_schema_ddl` line 947
 
 ```sql
 CREATE USER MAPPING FOR {who} SERVER {_qi(r['srvname'])}{opts};
 ```
 
-`api_schema_ddl` line 947
+`api_schema_ddl` line 959
 
 ```sql
 SELECT DISTINCT s.relname AS seq_name,
@@ -1671,19 +1708,19 @@ SELECT DISTINCT s.relname AS seq_name,
  ORDER BY 1
 ```
 
-`api_schema_ddl` line 970
+`api_schema_ddl` line 982
 
 ```sql
 CREATE SEQUENCE IF NOT EXISTS {fq};
 ```
 
-`api_schema_ddl` line 973
+`api_schema_ddl` line 985
 
 ```sql
 ALTER SEQUENCE {fq} OWNED BY {qname}.{_qi(sq['col_name'])};
 ```
 
-**_DEPEND_OBJECTS_BASE** - `(module)` line 1096
+**_DEPEND_OBJECTS_BASE** - `(module)` line 1108
 
 ```sql
 SELECT 'pg_class'::regclass AS cls, c.oid AS id, c.relnamespace AS ns,
@@ -1717,7 +1754,7 @@ SELECT 'pg_trigger'::regclass, tg.oid, c.relnamespace,
   JOIN pg_catalog.pg_class c ON c.oid = tg.tgrelid
 ```
 
-`_depends_on_sql` line 1145
+`_depends_on_sql` line 1157
 
 ```sql
 WITH obj AS (%s)
@@ -1735,7 +1772,7 @@ SELECT DISTINCT
  ORDER BY 1, 2, 3, 4
 ```
 
-`(module)` line 1167
+`(module)` line 1179
 
 ```sql
 SELECT c.conname AS name,
@@ -1745,7 +1782,7 @@ SELECT c.conname AS name,
                        WHERE n.nspname = %s
 ```
 
-`(module)` line 1172
+`(module)` line 1184
 
 ```sql
 SELECT c.relname || '.' || a.attname AS name,
@@ -1758,7 +1795,7 @@ SELECT c.relname || '.' || a.attname AS name,
                            WHERE n.nspname = %s
 ```
 
-`(module)` line 1180
+`(module)` line 1192
 
 ```sql
 SELECT i.relname AS name,
@@ -1768,7 +1805,7 @@ SELECT i.relname AS name,
                   WHERE n.nspname = %s AND i.relkind IN ('i', 'I')
 ```
 
-`(module)` line 1185
+`(module)` line 1197
 
 ```sql
 SELECT c.relname AS name,
@@ -1778,7 +1815,7 @@ SELECT c.relname AS name,
                  WHERE n.nspname = %s AND c.relkind IN ('v', 'm')
 ```
 
-`(module)` line 1194
+`(module)` line 1206
 
 ```sql
 SELECT p.proname AS name,
@@ -1788,7 +1825,7 @@ SELECT p.proname AS name,
                      WHERE n.nspname = %s AND {prokind_where}
 ```
 
-`(module)` line 1199
+`(module)` line 1211
 
 ```sql
 SELECT t.tgname AS name,
@@ -1799,7 +1836,7 @@ SELECT t.tgname AS name,
                     WHERE n.nspname = %s AND NOT t.tgisinternal
 ```
 
-`(module)` line 1205
+`(module)` line 1217
 
 ```sql
 SELECT c.relname || '.' || a.attname AS name,
@@ -1811,7 +1848,7 @@ SELECT c.relname || '.' || a.attname AS name,
                           AND c.relkind IN ('r', 'p', 'v', 'm')
 ```
 
-`(module)` line 1212
+`(module)` line 1224
 
 ```sql
 SELECT t.typname AS name,
@@ -1821,7 +1858,7 @@ SELECT t.typname AS name,
                    WHERE n.nspname = %s AND t.typtype = 'd'
 ```
 
-**_CENSUS_SQL_BASE** - `(module)` line 1231
+**_CENSUS_SQL_BASE** - `(module)` line 1243
 
 ```sql
 SELECT kind, name FROM (
@@ -1863,7 +1900,7 @@ SELECT kind, name FROM (
    WHERE n.nspname = %s
 ```
 
-`_schema_sequences` line 1392
+`_schema_sequences` line 1404
 
 ```sql
 SELECT sequencename AS name, data_type::text AS data_type,
@@ -1873,7 +1910,7 @@ SELECT sequencename AS name, data_type::text AS data_type,
  WHERE schemaname = %s
 ```
 
-`_schema_sequences` line 1402
+`_schema_sequences` line 1414
 
 ```sql
 SELECT c.relname AS name
@@ -1882,13 +1919,13 @@ SELECT c.relname AS name
  WHERE n.nspname = %s AND c.relkind = 'S'
 ```
 
-`_schema_sequences` line 1409
+`_schema_sequences` line 1421
 
 ```sql
 SELECT increment_by, min_value, max_value, is_cycled AS cycle, cache_value AS cache_size, last_value FROM {fq}
 ```
 
-`_verify_schema_copy._not_valid` line 1605
+`_verify_schema_copy._not_valid` line 1617
 
 ```sql
 SELECT COALESCE(c.relname, t.typname)::text AS owner, co.conname::text AS con
@@ -1900,7 +1937,7 @@ SELECT COALESCE(c.relname, t.typname)::text AS owner, co.conname::text AS con
  ORDER BY 1, 2
 ```
 
-`_verify_schema_copy` line 1627
+`_verify_schema_copy` line 1639
 
 ```sql
 SELECT c.relname AS name FROM pg_catalog.pg_class c
@@ -1910,7 +1947,7 @@ SELECT t.typname FROM pg_catalog.pg_type t
   JOIN pg_catalog.pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = %s
 ```
 
-`_verify_schema_copy` line 1647
+`_verify_schema_copy` line 1659
 
 ```sql
 SELECT s.relname AS name
@@ -1926,7 +1963,7 @@ SELECT s.relname AS name
  ORDER BY 1
 ```
 
-`_verify_schema_copy` line 1667
+`_verify_schema_copy` line 1679
 
 ```sql
 SELECT i.relname AS name
@@ -1937,7 +1974,7 @@ SELECT i.relname AS name
  ORDER BY 1
 ```
 
-`_verify_schema_copy` line 1687
+`_verify_schema_copy` line 1699
 
 ```sql
 SELECT c.relname AS name
@@ -1948,25 +1985,25 @@ SELECT c.relname AS name
  ORDER BY c.relname
 ```
 
-`_verify_schema_copy` line 1703
+`_verify_schema_copy` line 1715
 
 ```sql
 SELECT (SELECT count(*) FROM %s.%s%s) AS a, (SELECT count(*) FROM %s.%s) AS b
 ```
 
-`_clone_role_plan` line 1826
+`_clone_role_plan` line 1838
 
 ```sql
 SELECT rolname::text AS name, rolcanlogin AS logs_in FROM pg_catalog.pg_roles WHERE rolname = ANY(%s)
 ```
 
-`_clone_role_plan` line 1829
+`_clone_role_plan` line 1841
 
 ```sql
 SELECT g.rolname::text AS grp, m.rolname::text AS member   FROM pg_catalog.pg_auth_members am   JOIN pg_catalog.pg_roles g ON g.oid = am.roleid   JOIN pg_catalog.pg_roles m ON m.oid = am.member  WHERE g.rolname = ANY(%s) ORDER BY 1, 2
 ```
 
-`_outside_partitions` line 2059
+`_outside_partitions` line 2071
 
 ```sql
 WITH RECURSIVE t(oid) AS (
@@ -1981,43 +2018,43 @@ SELECT c.oid::regclass::text AS rel FROM t
  ORDER BY 1
 ```
 
-`api_schema_clone` line 2195
+`api_schema_clone` line 2207
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`api_schema_clone` line 2198
+`api_schema_clone` line 2210
 
 ```sql
 SELECT 1 FROM pg_namespace WHERE nspname = %s
 ```
 
-`api_schema_clone` line 2232
+`api_schema_clone` line 2244
 
 ```sql
 SELECT usesuper FROM pg_user WHERE usename = current_user
 ```
 
-`api_schema_clone` line 2289
+`api_schema_clone` line 2301
 
 ```sql
 SELECT current_user::text AS me
 ```
 
-`api_schema_clone` line 2292
+`api_schema_clone` line 2304
 
 ```sql
 SELECT r.rolname::text AS name, pg_has_role(r.oid, 'MEMBER') AS can   FROM pg_catalog.pg_roles r WHERE r.rolname = ANY(%s) ORDER BY 1
 ```
 
-`api_schema_clone` line 2341
+`api_schema_clone` line 2353
 
 ```sql
 CREATE SCHEMA {qi(tgt)};
 ```
 
-`api_schema_clone` line 2342
+`api_schema_clone` line 2354
 
 ```sql
 -- the functions are created before the tables they read: their bodies are not
@@ -2025,103 +2062,103 @@ CREATE SCHEMA {qi(tgt)};
 SET LOCAL check_function_bodies = off;
 ```
 
-**st** - `api_schema_clone` line 2433
+**st** - `api_schema_clone` line 2445
 
 ```sql
 INSERT INTO {qi(tgt)}.{qi(t)} ({collist}){override} SELECT {', '.join(sel)} FROM {only}{qi(src)}.{qi(t)}{where};
 ```
 
-`api_schema_clone` line 2447
+`api_schema_clone` line 2459
 
 ```sql
 SET LOCAL row_security = off;
 ```
 
-`api_schema_clone` line 2449
+`api_schema_clone` line 2461
 
 ```sql
 RESET row_security;
 ```
 
-`api_schema_clone` line 2457
+`api_schema_clone` line 2469
 
 ```sql
 SELECT setval({_literal_str(qi(tgt) + '.' + qi(s))}, (SELECT last_value FROM {qi(src)}.{qi(s)}), (SELECT is_called FROM {qi(src)}.{qi(s)}));
 ```
 
-`api_schema_clone` line 2478
+`api_schema_clone` line 2490
 
 ```sql
 SELECT setval({tgt_seq}, COALESCE({src_last}, 1), {src_last} IS NOT NULL);
 ```
 
-**st** - `api_schema_clone` line 2489
+**st** - `api_schema_clone` line 2501
 
 ```sql
 ALTER TABLE {qi(tgt)}.{qi(t)} ADD CONSTRAINT {qi(cn)} {cdef.replace('{SCHEMA}.', qi(tgt) + '.').rstrip().rstrip(';')};
 ```
 
-**st** - `api_schema_clone` line 2494
+**st** - `api_schema_clone` line 2506
 
 ```sql
 ALTER TABLE {qi(tgt)}.{qi(t)} ADD CONSTRAINT {qi(cn)} NOT NULL {qi(col)} NOT VALID;
 ```
 
-**st** - `api_schema_clone` line 2501
+**st** - `api_schema_clone` line 2513
 
 ```sql
 ALTER DOMAIN {qi(tgt)}.{qi(dn)} ADD CONSTRAINT {qi(cn)} {cdef.replace('{SCHEMA}.', qi(tgt) + '.').rstrip().rstrip(';')};
 ```
 
-`api_schema_clone` line 2545
+`api_schema_clone` line 2557
 
 ```sql
 COMMENT ON POLICY {qi(pn)} ON {qi(tgt)}.{qi(t)} IS {_literal_str(pc)};
 ```
 
-`api_schema_clone` line 2560
+`api_schema_clone` line 2572
 
 ```sql
 REFRESH MATERIALIZED VIEW {qi(tgt)}.{qi(n)};
 ```
 
-`api_schema_clone` line 2618
+`api_schema_clone` line 2630
 
 ```sql
 SET LOCAL check_function_bodies = off
 ```
 
-`api_schema_compare` line 2780
+`api_schema_compare` line 2792
 
 ```sql
 SELECT rolname FROM pg_catalog.pg_roles
 ```
 
-`api_schema_apply_sync` line 3036
+`api_schema_apply_sync` line 3048
 
 ```sql
 SELECT current_setting('server_version_num')::int, split_part(current_setting('server_version'), ' ', 1)
 ```
 
-`api_schema_apply_sync` line 3047
+`api_schema_apply_sync` line 3059
 
 ```sql
 SELECT pg_catalog.current_setting('search_path')
 ```
 
-`api_schema_apply_sync` line 3049
+`api_schema_apply_sync` line 3061
 
 ```sql
 SELECT pg_catalog.set_config('search_path', '', false)
 ```
 
-`api_schema_apply_sync` line 3060
+`api_schema_apply_sync` line 3072
 
 ```sql
 SELECT to_regclass(%s) IS NOT NULL
 ```
 
-`api_schema_apply_sync` line 3069
+`api_schema_apply_sync` line 3081
 
 ```sql
 SELECT pg_catalog.set_config('search_path', %s, false)
@@ -2129,7 +2166,7 @@ SELECT pg_catalog.set_config('search_path', %s, false)
 
 ## api/schema/objects.py
 
-`api_schema_trigger_functions` line 110
+`api_schema_trigger_functions` line 111
 
 ```sql
 SELECT n.nspname            AS schema,
@@ -2145,43 +2182,43 @@ SELECT n.nspname            AS schema,
  ORDER BY n.nspname, p.proname
 ```
 
-`api_schema_create_trigger` line 200
+`api_schema_create_trigger` line 201
 
 ```sql
 UPDATE OF {', '.join((_ident(c) for c in upd_cols))}
 ```
 
-**sql** - `api_schema_alter_trigger` line 295
+**sql** - `api_schema_alter_trigger` line 296
 
 ```sql
 ALTER TABLE {tbl} ENABLE TRIGGER {_ident(name)}
 ```
 
-**sql** - `api_schema_alter_trigger` line 297
+**sql** - `api_schema_alter_trigger` line 298
 
 ```sql
 ALTER TABLE {tbl} DISABLE TRIGGER {_ident(name)}
 ```
 
-**sql** - `api_schema_alter_trigger` line 299
+**sql** - `api_schema_alter_trigger` line 300
 
 ```sql
 ALTER TABLE {tbl} ENABLE REPLICA TRIGGER {_ident(name)}
 ```
 
-**sql** - `api_schema_alter_trigger` line 301
+**sql** - `api_schema_alter_trigger` line 302
 
 ```sql
 ALTER TABLE {tbl} ENABLE ALWAYS TRIGGER {_ident(name)}
 ```
 
-**sql** - `api_schema_alter_trigger` line 306
+**sql** - `api_schema_alter_trigger` line 307
 
 ```sql
 ALTER TRIGGER {_ident(name)} ON {tbl} RENAME TO {_ident(new_name)}
 ```
 
-**q** - `api_schema_policies` line 350
+**q** - `api_schema_policies` line 351
 
 ```sql
 SELECT schemaname AS schema, tablename AS table,
@@ -2195,7 +2232,7 @@ SELECT schemaname AS schema, tablename AS table,
  WHERE schemaname = %s
 ```
 
-`api_schema_policies` line 369
+`api_schema_policies` line 370
 
 ```sql
 SELECT n.nspname  AS schema, c.relname AS table,
@@ -2207,58 +2244,52 @@ SELECT n.nspname  AS schema, c.relname AS table,
    AND c.relkind IN ('r','p')
 ```
 
-**sql** - `api_schema_create_policy` line 445
+**sql** - `api_schema_create_policy` line 446
 
 ```sql
 CREATE POLICY {_ident(name)} ON {_ident(schema)}.{_ident(table)} AS {perm} FOR {cmd} TO {', '.join(role_sql_parts)}
 ```
 
-`api_schema_create_policy` line 448
+`api_schema_create_policy` line 449
 
 ```sql
 WITH CHECK ({check_})
 ```
 
-`api_schema_alter_policy` line 508
+`api_schema_alter_policy` line 509
 
 ```sql
 WITH CHECK ({new_check.strip() or 'true'})
 ```
 
-`api_schema_alter_policy` line 514
+`api_schema_alter_policy` line 515
 
 ```sql
 ALTER POLICY {_ident(name)} ON {_ident(schema)}.{_ident(table)} {' '.join(parts)}
 ```
 
-`api_schema_alter_policy` line 519
+`api_schema_alter_policy` line 520
 
 ```sql
 ALTER POLICY {_ident(name)} ON {_ident(schema)}.{_ident(table)} RENAME TO {_ident(new_name)}
 ```
 
-`api_schema_drop_policy` line 541
+`api_schema_drop_policy` line 542
 
 ```sql
 DROP POLICY name ON schema.table. Body: { conn params, schema, table, name }
 ```
 
-**sql** - `api_schema_drop_policy` line 552
+**sql** - `api_schema_drop_policy` line 553
 
 ```sql
 DROP POLICY {_ident(name)} ON {_ident(schema)}.{_ident(table)}
 ```
 
-**sql** - `api_schema_rls_toggle` line 600
+**sql** - `api_schema_rls_toggle` line 601
 
 ```sql
 ALTER TABLE {tbl} {clause}
-```
-
-**sql** - `(module)` line 621
-
-```sql
-DROP TABLE {n}{cascade}
 ```
 
 **sql** - `(module)` line 622
@@ -2273,10 +2304,10 @@ DROP TABLE {n}{cascade}
 DROP TABLE {n}{cascade}
 ```
 
-**sql** - `(module)` line 630
+**sql** - `(module)` line 624
 
 ```sql
-DROP FOREIGN TABLE {n}{cascade}
+DROP TABLE {n}{cascade}
 ```
 
 **sql** - `(module)` line 631
@@ -2288,64 +2319,70 @@ DROP FOREIGN TABLE {n}{cascade}
 **sql** - `(module)` line 632
 
 ```sql
-DROP INDEX {n}{cascade}
+DROP FOREIGN TABLE {n}{cascade}
 ```
 
 **sql** - `(module)` line 633
 
 ```sql
-DROP SCHEMA {n}{cascade}
+DROP INDEX {n}{cascade}
 ```
 
 **sql** - `(module)` line 634
 
 ```sql
-DROP FUNCTION {n}({args}){cascade}
+DROP SCHEMA {n}{cascade}
 ```
 
 **sql** - `(module)` line 635
 
 ```sql
-DROP PROCEDURE {n}({args}){cascade}
+DROP FUNCTION {n}({args}){cascade}
 ```
 
 **sql** - `(module)` line 636
 
 ```sql
-DROP AGGREGATE {n}({args}){cascade}
+DROP PROCEDURE {n}({args}){cascade}
 ```
 
 **sql** - `(module)` line 637
 
 ```sql
-DROP FUNCTION {n}({args}){cascade}
+DROP AGGREGATE {n}({args}){cascade}
 ```
 
 **sql** - `(module)` line 638
 
 ```sql
-DROP TRIGGER {tgname} ON {n}{cascade}
+DROP FUNCTION {n}({args}){cascade}
 ```
 
 **sql** - `(module)` line 639
 
 ```sql
-DROP RULE {rulename} ON {n}{cascade}
+DROP TRIGGER {tgname} ON {n}{cascade}
 ```
 
 **sql** - `(module)` line 640
 
 ```sql
+DROP RULE {rulename} ON {n}{cascade}
+```
+
+**sql** - `(module)` line 641
+
+```sql
 DROP POLICY {polname} ON {n}{cascade}
 ```
 
-**sql** - `(module)` line 653
+**sql** - `(module)` line 654
 
 ```sql
 DROP EXTENSION {n}{cascade}
 ```
 
-`api_schema_create_view` line 891
+`api_schema_create_view` line 892
 
 ```sql
 CREATE [OR REPLACE] VIEW. Body:
@@ -2355,13 +2392,13 @@ CREATE [OR REPLACE] VIEW. Body:
     actually creating the view.
 ```
 
-`api_schema_create_view` line 925
+`api_schema_create_view` line 930
 
 ```sql
 EXPLAIN (FORMAT TEXT) {sql_body}
 ```
 
-`api_schema_function_detail` line 1088
+`api_schema_function_detail` line 1093
 
 ```sql
 SELECT p.oid,
@@ -2387,7 +2424,7 @@ WHERE n.nspname = %s AND p.proname = %s
   AND pg_get_function_identity_arguments(p.oid) = %s
 ```
 
-`api_schema_create_function` line 1130
+`api_schema_create_function` line 1135
 
 ```sql
 CREATE OR REPLACE FUNCTION / PROCEDURE. Body:
@@ -2408,7 +2445,7 @@ CREATE OR REPLACE FUNCTION / PROCEDURE. Body:
     Postgres do the parse. Catalog still rolls back cleanly if it fails.
 ```
 
-`api_schema_create_function` line 1230
+`api_schema_create_function` line 1235
 
 ```sql
 SELECT p.oid, p.prokind, p.procost, p.prorows, p.proretset,
@@ -2419,25 +2456,25 @@ FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = %s AND p.proname = %s
 ```
 
-`api_schema_create_function` line 1262
+`api_schema_create_function` line 1267
 
 ```sql
 ALTER {what} {target} {' '.join(keep)}
 ```
 
-`api_schema_create_function` line 1268
+`api_schema_create_function` line 1273
 
 ```sql
 ALTER {what} {target} SET {} = {}
 ```
 
-`api_schema_create_function` line 1270
+`api_schema_create_function` line 1275
 
 ```sql
 SET {k} = {v}
 ```
 
-`api_schema_alter_function` line 1285
+`api_schema_alter_function` line 1290
 
 ```sql
 ALTER FUNCTION / PROCEDURE. Body:
@@ -2458,19 +2495,19 @@ ALTER FUNCTION / PROCEDURE. Body:
       parallel     parallel: UNSAFE|RESTRICTED|SAFE   (PG 9.6+)
 ```
 
-`api_schema_alter_function` line 1376
+`api_schema_alter_function` line 1381
 
 ```sql
 SET search_path =
 ```
 
-`api_schema_alter_function` line 1378
+`api_schema_alter_function` line 1383
 
 ```sql
 RESET search_path
 ```
 
-`api_schema_type_detail` line 1426
+`api_schema_type_detail` line 1431
 
 ```sql
 SELECT t.oid, t.typtype::text AS typtype,
@@ -2483,7 +2520,7 @@ JOIN pg_namespace n ON n.oid = t.typnamespace
 WHERE n.nspname = %s AND t.typname = %s
 ```
 
-`api_schema_type_detail` line 1442
+`api_schema_type_detail` line 1447
 
 ```sql
 SELECT enumlabel, enumsortorder
@@ -2491,7 +2528,7 @@ FROM pg_enum WHERE enumtypid = %s
 ORDER BY enumsortorder
 ```
 
-`api_schema_type_detail` line 1451
+`api_schema_type_detail` line 1456
 
 ```sql
 SELECT a.attname,
@@ -2506,24 +2543,27 @@ WHERE t.oid = %s
 ORDER BY a.attnum
 ```
 
-`api_schema_type_detail` line 1466
+`api_schema_type_detail` line 1471
 
 ```sql
 SELECT conname,
        pg_get_constraintdef(oid) AS def
 FROM pg_constraint
 WHERE contypid = %s
+  -- from PostgreSQL 17 the domain's NOT NULL is a row here as well (contype 'n');
+  -- it is the NOT NULL switch of this form, not one of its CHECK constraints
+  AND contype <> 'n'
 ORDER BY conname
 ```
 
-`api_schema_type_detail` line 1480
+`api_schema_type_detail` line 1488
 
 ```sql
 SELECT format_type(rngsubtype, NULL) AS subtype
 FROM pg_range WHERE rngtypid = %s
 ```
 
-`api_schema_create_type` line 1505
+`api_schema_create_type` line 1513
 
 ```sql
 CREATE TYPE for enum / composite / domain.
@@ -2540,25 +2580,25 @@ CREATE TYPE for enum / composite / domain.
     name clash is surfaced verbatim from the server.
 ```
 
-**stmt** - `api_schema_create_type` line 1539
+**stmt** - `api_schema_create_type` line 1547
 
 ```sql
 CREATE TYPE {fq} AS ENUM ({vals_sql})
 ```
 
-**stmt** - `api_schema_create_type` line 1554
+**stmt** - `api_schema_create_type` line 1562
 
 ```sql
 CREATE TYPE {fq} AS ({', '.join(cols)})
 ```
 
-`api_schema_create_type` line 1565
+`api_schema_create_type` line 1573
 
 ```sql
 CREATE DOMAIN {fq} AS {base}
 ```
 
-`api_schema_alter_type` line 1601
+`api_schema_alter_type` line 1609
 
 ```sql
 ALTER TYPE / ALTER DOMAIN. One endpoint, many actions; the `action`
@@ -2591,85 +2631,85 @@ ALTER TYPE / ALTER DOMAIN. One endpoint, many actions; the `action`
     (psycopg2 wouldn't quote them anyway), with semicolon-block defence.
 ```
 
-**stmt** - `api_schema_alter_type` line 1655
+**stmt** - `api_schema_alter_type` line 1663
 
 ```sql
 ALTER TYPE {fq} RENAME TO {_id(new_name, 'new_name')}
 ```
 
-**stmt** - `api_schema_alter_type` line 1658
+**stmt** - `api_schema_alter_type` line 1666
 
 ```sql
 ALTER TYPE {fq} SET SCHEMA {_id(new_schema, 'new_schema')}
 ```
 
-**stmt** - `api_schema_alter_type` line 1663
+**stmt** - `api_schema_alter_type` line 1671
 
 ```sql
 ALTER TYPE {fq} OWNER TO {_id(owner_to, 'owner_to')}
 ```
 
-**stmt** - `api_schema_alter_type` line 1679
+**stmt** - `api_schema_alter_type` line 1687
 
 ```sql
 ALTER TYPE {fq} ADD VALUE {'IF NOT EXISTS ' if ife else ''}{_lit(v)}{pos}
 ```
 
-**stmt** - `api_schema_alter_type` line 1685
+**stmt** - `api_schema_alter_type` line 1693
 
 ```sql
 ALTER TYPE {fq} RENAME VALUE {_lit(ov)} TO {_lit(nv)}
 ```
 
-**stmt** - `api_schema_alter_type` line 1692
+**stmt** - `api_schema_alter_type` line 1700
 
 ```sql
 ALTER TYPE {fq} ADD ATTRIBUTE {_id(an, 'attr_name')} {at}
 ```
 
-**stmt** - `api_schema_alter_type` line 1696
+**stmt** - `api_schema_alter_type` line 1704
 
 ```sql
 ALTER TYPE {fq} DROP ATTRIBUTE {_id(an, 'attr_name')}{cas}
 ```
 
-**stmt** - `api_schema_alter_type` line 1701
+**stmt** - `api_schema_alter_type` line 1709
 
 ```sql
 ALTER TYPE {fq} ALTER ATTRIBUTE {_id(an, 'attr_name')} SET DATA TYPE {nt}
 ```
 
-**stmt** - `api_schema_alter_type` line 1705
+**stmt** - `api_schema_alter_type` line 1713
 
 ```sql
 ALTER TYPE {fq} RENAME ATTRIBUTE {_id(an, 'attr_name')} TO {_id(nn, 'new_attr_name')}
 ```
 
-**stmt** - `api_schema_alter_type` line 1715
+**stmt** - `api_schema_alter_type` line 1723
 
 ```sql
 ALTER DOMAIN {fq} {'SET' if nn else 'DROP'} NOT NULL
 ```
 
-**stmt** - `api_schema_alter_type` line 1719
+**stmt** - `api_schema_alter_type` line 1727
 
 ```sql
 ALTER DOMAIN {fq} ADD CONSTRAINT {_id(cn, 'constraint_name')} CHECK ({ex})
 ```
 
-**stmt** - `api_schema_alter_type` line 1722
+**stmt** - `api_schema_alter_type` line 1730
 
 ```sql
 ALTER DOMAIN {fq} DROP CONSTRAINT {_id(cn, 'constraint_name')}
 ```
 
-**stmt** - `api_schema_alter_type` line 1726
+**stmt** - `api_schema_alter_type` line 1734
 
 ```sql
 ALTER DOMAIN {fq} RENAME CONSTRAINT {_id(old, 'old')} TO {_id(new_, 'new')}
 ```
 
-`api_table_create` line 1753
+`api_table_create` line 1761
 
 ```sql
 CREATE TABLE from a structured spec OR raw SQL.
@@ -2682,37 +2722,37 @@ CREATE TABLE from a structured spec OR raw SQL.
           comment?} - built via sql.Identifier/Literal, identifiers regex-checked.
 ```
 
-`api_table_create` line 1869
+`api_table_create` line 1877
 
 ```sql
 CREATE TABLE
 ```
 
-`api_table_create` line 1906
+`api_table_create` line 1914
 
 ```sql
 ALTER TABLE {s}.{t} OWNER TO {o}
 ```
 
-`api_table_create` line 1912
+`api_table_create` line 1920
 
 ```sql
 COMMENT ON TABLE {s}.{t} IS {c}
 ```
 
-`api_schema_alter_column` line 2088
+`api_schema_alter_column` line 2096
 
 ```sql
 SET NOT NULL
 ```
 
-`api_schema_alter_column` line 2090
+`api_schema_alter_column` line 2098
 
 ```sql
 DROP NOT NULL
 ```
 
-`api_schema_index_detail` line 2179
+`api_schema_index_detail` line 2187
 
 ```sql
 SELECT ic.relname                             AS name,
@@ -2741,7 +2781,7 @@ SELECT ic.relname                             AS name,
  WHERE n.nspname = %s AND ic.relname = %s
 ```
 
-`api_schema_alter_index` line 2264
+`api_schema_alter_index` line 2272
 
 ```sql
 SELECT am.amname FROM pg_class c
@@ -2750,37 +2790,37 @@ SELECT am.amname FROM pg_class c
                             WHERE n.nspname = %s AND c.relname = %s
 ```
 
-**sql** - `api_schema_alter_index` line 2283
+**sql** - `api_schema_alter_index` line 2291
 
 ```sql
 ALTER INDEX {fq} RENAME TO {_qi(new_name)}
 ```
 
-**sql** - `api_schema_alter_index` line 2288
+**sql** - `api_schema_alter_index` line 2296
 
 ```sql
 ALTER INDEX {fq} SET TABLESPACE {_qi(ts)}
 ```
 
-**sql** - `api_schema_alter_index` line 2309
+**sql** - `api_schema_alter_index` line 2317
 
 ```sql
 ALTER INDEX {fq} SET ({', '.join(parts)})
 ```
 
-**sql** - `api_schema_alter_index` line 2317
+**sql** - `api_schema_alter_index` line 2325
 
 ```sql
 ALTER INDEX {fq} RESET ({', '.join((_qi(str(k).strip()) for k in names))})
 ```
 
-**sql** - `api_schema_alter_index` line 2329
+**sql** - `api_schema_alter_index` line 2337
 
 ```sql
 ALTER INDEX {fq} ALTER COLUMN {colnum} SET STATISTICS {value}
 ```
 
-`api_schema_relation_detail` line 2408
+`api_schema_relation_detail` line 2416
 
 ```sql
 SELECT c.oid,
@@ -2800,7 +2840,7 @@ SELECT c.oid,
  WHERE n.nspname = %s AND c.relname = %s
 ```
 
-`api_schema_relation_detail` line 2436
+`api_schema_relation_detail` line 2444
 
 ```sql
 SELECT ic.relname AS name, i.indisclustered AS clustered,
@@ -2809,19 +2849,19 @@ SELECT ic.relname AS name, i.indisclustered AS clustered,
  WHERE i.indrelid = %s ORDER BY ic.relname
 ```
 
-`api_schema_relation_detail` line 2452
+`api_schema_relation_detail` line 2460
 
 ```sql
 SELECT relispartition FROM pg_class WHERE oid = %s
 ```
 
-`api_schema_relation_detail` line 2455
+`api_schema_relation_detail` line 2463
 
 ```sql
 SELECT count(*) AS n FROM pg_inherits WHERE inhparent = %s
 ```
 
-`api_schema_alter_relation` line 2511
+`api_schema_alter_relation` line 2519
 
 ```sql
 SELECT c.relkind::text, c.relpersistence::text
@@ -2829,7 +2869,7 @@ SELECT c.relkind::text, c.relpersistence::text
                         WHERE n.nspname = %s AND c.relname = %s
 ```
 
-**sql** - `api_schema_alter_sequence` line 2732
+**sql** - `api_schema_alter_sequence` line 2740
 
 ```sql
 ALTER SEQUENCE {fq} {' '.join(parts)}
@@ -3399,7 +3439,7 @@ SELECT t.oid, n.nspname AS schema, t.typname AS name, t.typtype,
                      AND NOT a.attisdropped ORDER BY a.attnum)
        END AS attrs,
        ARRAY(SELECT pg_get_constraintdef(k.oid) FROM pg_constraint k
-              WHERE k.contypid = t.oid) AS checks
+              WHERE k.contypid = t.oid AND k.contype <> 'n') AS checks
   FROM pg_type t
   JOIN pg_namespace n ON n.oid = t.typnamespace
   LEFT JOIN pg_class r ON r.oid = t.typrelid
